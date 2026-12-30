@@ -60,7 +60,23 @@ button,input{font:inherit;color:inherit}
 .tk.on{opacity:1;color:var(--gold)}
 .hint{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:3;background:var(--panel);border:1px solid var(--line);padding:4px 14px;font-size:13px;letter-spacing:.12em;color:#e9f0ec;white-space:nowrap;pointer-events:none;transition:opacity .8s}
 @media (max-width:980px){.tk:not(.maj){display:none}}
-@media (max-width:620px){.tk:not(.sea){display:none}.hint{white-space:normal;width:calc(100% - 32px);text-align:center;font-size:12px}.bar{gap:8px;padding:8px 8px 6px}.bar button.b{padding:3px 7px;min-width:0;letter-spacing:.06em}}
+.dockbg{display:none}
+/* 窄螢幕（手機直立）：畫面只佔上方，短句與時間軸放進下方獨立的深色區，文字不再壓在風景上 */
+@media (max-width:620px){
+  #c{height:calc(100% - 190px)}
+  .dockbg{display:block;position:fixed;left:0;right:0;bottom:0;height:190px;background:#0f1922;border-top:1px solid var(--line);z-index:2}
+  .bl{left:18px;right:18px;bottom:auto;top:calc(100% - 176px);color:#e9f0ec!important;z-index:3}
+  .bl i{width:26px;margin-bottom:8px}.bl p{font-size:16px;line-height:1.7;letter-spacing:.1em}
+  .br{display:none}
+  .tk:not(.sea){display:none}
+  .bar{left:0;right:0;bottom:0;background:transparent;border:0;grid-template-columns:1fr auto;gap:8px 10px;padding:6px 14px calc(10px + env(safe-area-inset-bottom))}
+  .track{grid-column:1/-1;grid-row:1}
+  #play{grid-row:2;justify-self:start}.rt{grid-row:2}
+  .bar button.b{padding:5px 12px;letter-spacing:.1em}
+  .hint{top:38%;white-space:normal;width:calc(100% - 48px);text-align:center;font-size:12.5px;line-height:1.7}
+}
+/* 手機橫放：高度不夠，收起四角的說明文字（點節氣名稱仍可看說明） */
+@media (max-height:480px) and (min-width:621px){.bl,.br{display:none}.hint{top:auto;bottom:86px}.tl{font-size:11px}}
 </style>
 <style>
 .tr{pointer-events:auto;cursor:pointer}
@@ -86,6 +102,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <div class="veil" id="veil" hidden><div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cardT"></div></div>
 <div class="hint" id="hint">點右上角的節氣名稱看說明；動物可以拖動，點一下會叫</div>
+<div class="dockbg"></div>
 <div class="bar">
   <button type="button" class="b" id="play" aria-pressed="true">暫停</button>
   <div class="track">
@@ -246,7 +263,7 @@ function build(){
   trees=Array.from({length:44},(_,i)=>({x:(i+hash(i,71)*.8)/44*W*1.04-W*.02,h:3+hash(i,72)*4.5,k:hash(i,73)<.35?1:0,sd:i})).filter(t=>hash(t.sd,74)>.18);
   reeds=Array.from({length:16},(_,i)=>({x:W*(.895+hash(i,81)*.11),y:YW+H*(.002+hash(i,82)*.03),h:.7+hash(i,83)*.5,sd:i,hd:hash(i,84)<.6})).sort((a,b)=>a.y-b.y);
   drops=[];flakes=[];rings=[];falls=[];buildTree()}
-function resize(){D=Math.min(devicePixelRatio||1,2);W=cv.width=Math.round(innerWidth*D);H=cv.height=Math.round(innerHeight*D);HOR=H*.5;YB=HOR+H*.165;YF=HOR+H*.205;YW=YF+H*.022;build();if(RM)frame(0)}
+function resize(){D=Math.min(devicePixelRatio||1,2);W=cv.width=Math.round((cv.clientWidth||innerWidth)*D);H=cv.height=Math.round((cv.clientHeight||innerHeight)*D);HOR=H*.5;YB=HOR+H*.165;YF=HOR+H*.205;YW=YF+H*.022;build();if(RM)frame(0)}
 addEventListener('resize',resize);
 const edgeB=px=>YB+(n1(px/H*3,81)-.5)*H*.006,edgeF=px=>YF+(n1(px/H*2.2,82)-.5)*H*.01;
 // ── 涉禽骨架：小白鷺與丹頂鶴共用。腿有跗關節，身體有翼面與陰影面，頸是 S 形 ──
