@@ -60,16 +60,12 @@ button,input{font:inherit;color:inherit}
 .tk.on{opacity:1;color:var(--gold)}
 .hint{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:3;background:var(--panel);border:1px solid var(--line);padding:4px 14px;font-size:13px;letter-spacing:.12em;color:#e9f0ec;white-space:nowrap;pointer-events:none;transition:opacity .8s}
 @media (max-width:980px){.tk:not(.maj){display:none}}
-.dockbg{display:none}
-/* 窄螢幕（手機直立）：畫面只佔上方，短句與時間軸放進下方獨立的深色區，文字不再壓在風景上 */
+/* 窄螢幕（手機直立）：風景排在上方，池塘往下多延伸一段空的水面；短句、節氣資料與時間軸壓在那段水面上，不蓋到荷、蛙、鳥 */
 @media (max-width:620px){
-  #c{height:calc(100% - 190px)}
-  .dockbg{display:block;position:fixed;left:0;right:0;bottom:0;height:190px;background:#0f1922;border-top:1px solid var(--line);z-index:2}
-  .bl{left:18px;right:18px;bottom:auto;top:calc(100% - 176px);color:#e9f0ec!important;z-index:3}
-  .bl i{width:26px;margin-bottom:8px}.bl p{font-size:16px;line-height:1.7;letter-spacing:.1em}
-  .br{display:none}
+  .bl{left:16px;bottom:124px}.bl i{width:26px;margin-bottom:8px}.bl p{font-size:16px;line-height:1.75;letter-spacing:.1em}
+  .br{right:16px;bottom:124px;font-size:11px;line-height:1.85;letter-spacing:.06em}
   .tk:not(.sea){display:none}
-  .bar{left:0;right:0;bottom:0;background:transparent;border:0;grid-template-columns:1fr auto;gap:8px 10px;padding:6px 14px calc(10px + env(safe-area-inset-bottom))}
+  .bar{left:10px;right:10px;bottom:10px;grid-template-columns:1fr auto;gap:8px 10px;padding:6px 12px 10px}
   .track{grid-column:1/-1;grid-row:1}
   #play{grid-row:2;justify-self:start}.rt{grid-row:2}
   .bar button.b{padding:5px 12px;letter-spacing:.1em}
@@ -102,7 +98,6 @@ button,input{font:inherit;color:inherit}
 </style>
 <div class="veil" id="veil" hidden><div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cardT"></div></div>
 <div class="hint" id="hint">點右上角的節氣名稱看說明；動物可以拖動，點一下會叫</div>
-<div class="dockbg"></div>
 <div class="bar">
   <button type="button" class="b" id="play" aria-pressed="true">暫停</button>
   <div class="track">
@@ -203,7 +198,7 @@ function scene(u){const i=Math.floor(u)%24,j=(i+1)%24;let f=u-Math.floor(u);f=f*
 function pres(u,a,b,fd=.6){let m=0;for(const k of[-24,0,24]){const v=u+k;m=Math.max(m,cl(Math.min((v-a)/fd,(b-v)/fd)))}return m*m*(3-2*m)}
 const dry=u=>u>=13?cl((u-13)/3):cl(1-(u-2)/3.5);   // 草與蘆葦：秋天轉枯，春天返青
 let S={u:22.6,auto:!RM,sound:false},uT=null;
-let W=0,H=0,D=1,HOR=0,YB=0,YF=0,YW=0;
+let W=0,H=0,CH=0,D=1,HOR=0,YB=0,YF=0,YW=0;   // 窄螢幕時 H 比畫布矮：場景排在上方，下方多出的一段只有水面，留給文字與時間軸
 // ── 空間：相機離地 1.2 公尺，地面上任一點的「每公尺幾像素」只由它離地平線多遠決定，所有東西的大小都從這裡算 ──
 const HCM=1.2,ppm=y=>(y-HOR)/HCM,fore=y=>(y-HOR)/H;   // fore：地面上的圓在該處被壓扁的比例
 const hash=(i,s)=>{const v=Math.sin(i*127.1+s*311.7)*43758.5453;return v-Math.floor(v)};
@@ -263,7 +258,7 @@ function build(){
   trees=Array.from({length:44},(_,i)=>({x:(i+hash(i,71)*.8)/44*W*1.04-W*.02,h:3+hash(i,72)*4.5,k:hash(i,73)<.35?1:0,sd:i})).filter(t=>hash(t.sd,74)>.18);
   reeds=Array.from({length:16},(_,i)=>({x:W*(.895+hash(i,81)*.11),y:YW+H*(.002+hash(i,82)*.03),h:.7+hash(i,83)*.5,sd:i,hd:hash(i,84)<.6})).sort((a,b)=>a.y-b.y);
   drops=[];flakes=[];rings=[];falls=[];buildTree()}
-function resize(){D=Math.min(devicePixelRatio||1,2);W=cv.width=Math.round((cv.clientWidth||innerWidth)*D);H=cv.height=Math.round((cv.clientHeight||innerHeight)*D);HOR=H*.5;YB=HOR+H*.165;YF=HOR+H*.205;YW=YF+H*.022;build();if(RM)frame(0)}
+function resize(){D=Math.min(devicePixelRatio||1,2);W=cv.width=Math.round((cv.clientWidth||innerWidth)*D);CH=cv.height=Math.round((cv.clientHeight||innerHeight)*D);H=CH-(innerWidth<=620?Math.round(178*D):0);HOR=H*.5;YB=HOR+H*.165;YF=HOR+H*.205;YW=YF+H*.022;build();if(RM)frame(0)}
 addEventListener('resize',resize);
 const edgeB=px=>YB+(n1(px/H*3,81)-.5)*H*.006,edgeF=px=>YF+(n1(px/H*2.2,82)-.5)*H*.01;
 // ── 涉禽骨架：小白鷺與丹頂鶴共用。腿有跗關節，身體有翼面與陰影面，頸是 S 形 ──
@@ -499,7 +494,7 @@ function frame(ms){
   while(ai<acts.length)acts[ai++].f();
   // 6 池塘的水面（在田埂前方，與水田分開）：天色、田埂與樹的倒影、冰、雪
   const pTop=mix(P.hor,P.top,.4),pBot=mix(P.top,P.dark,.4),wetP=(1-P.ice*.8)*(1-cl(cov*1.3)),grassRGB=lit(mix([86,150,78],[196,170,104],dr),.1),bundRGB=mix(mix(lit([138,116,86],.12),grassRGB,.6*(1-dr*.5)),snowC,cl(cov*1.25));
-  g=x.createLinearGradient(0,YF,0,H);g.addColorStop(0,css(pTop));g.addColorStop(1,css(pBot));x.fillStyle=g;x.fillRect(0,YF,W,H-YF);
+  g=x.createLinearGradient(0,YF,0,H);g.addColorStop(0,css(pTop));g.addColorStop(1,css(pBot));x.fillStyle=g;x.fillRect(0,YF,W,CH-YF);
   if(carpet>.01&&wetP>.05){g=x.createLinearGradient(0,YW,0,YW+H*.1);g.addColorStop(0,css(cropRGB,.3*carpet*wetP));g.addColorStop(1,css(cropRGB,0));x.fillStyle=g;x.globalAlpha=harv?1-cl((u-14.2)/.7):1;x.fillRect(0,YW,W,H*.1);x.globalAlpha=1}
   g=x.createLinearGradient(0,YW,0,YW+H*.045);g.addColorStop(0,css(mix(bundRGB,P.dark,.45),.6*wetP+.15));g.addColorStop(1,css(mix(bundRGB,P.dark,.45),0));x.fillStyle=g;x.fillRect(0,YW,W,H*.045);
   const bx=W*.15,by=(YB+YF)/2,mT=ppm(by)*.88,barkRGB=lit(mix([84,62,52],P.dark,.35),.08);
@@ -512,8 +507,8 @@ function frame(ms){
   // 樹的倒影：把畫好的樹上下翻轉，一條條橫向錯開，越深越淡
   if(wetP>.05)for(let r=0;r<H-YW;r+=3){const sy=YW-r-tT-3;if(sy<0)break;const a=.42*wetP*Math.max(0,1-r/(H*.3))*(.72+.28*Math.sin(r*.9+t*1.5));if(a<=.01)continue;x.globalAlpha=a;x.drawImage(TC,0,sy,tw,3,tL+Math.sin(r*.21+t*1.7)*(1.2+r*.03)*D,YW+r,tw,3)}x.globalAlpha=1;
   for(const q of glints){const s=(q.y-YW)/(H-YW),px=((q.x+t*10*D*(.3+s))%(W+200))-100;x.strokeStyle=css(P.sun,(.05+.14*s)*(.5+.5*Math.sin(t*.8+q.ph))*wetP);x.lineWidth=(1+2*s)*D;x.beginPath();x.moveTo(px,q.y);x.lineTo(px+q.w*(.3+s),q.y);x.stroke()}
-  if(P.ice>.01){g=x.createLinearGradient(0,YW,0,H);const ic=mix(P.hor,[226,238,248],.55);g.addColorStop(0,css(ic,P.ice*.7));g.addColorStop(1,css(mix(ic,P.top,.3),P.ice*.6));x.fillStyle=g;x.fillRect(0,YW,W,H-YW)}
-  snowDraw(snowB,full,YW,H);
+  if(P.ice>.01){g=x.createLinearGradient(0,YW,0,H);const ic=mix(P.hor,[226,238,248],.55);g.addColorStop(0,css(ic,P.ice*.7));g.addColorStop(1,css(mix(ic,P.top,.3),P.ice*.6));x.fillStyle=g;x.fillRect(0,YW,W,CH-YW)}
+  snowDraw(snowB,full,YW,CH);
   // 7 田埂：有厚度的土堤，上面長草；樹與鹿站在上面
   const bstep=Math.max(6,W/120);x.fillStyle=css(mix(bundRGB,P.dark,.38));x.beginPath();x.moveTo(0,YB);for(let px=0;px<=W+bstep;px+=bstep)x.lineTo(px,edgeF(px)+H*.026+Math.sin(px*.013)*H*.003);x.lineTo(W,YB);x.fill();
   x.fillStyle=css(bundRGB);x.beginPath();for(let px=0;px<=W+bstep;px+=bstep)px?x.lineTo(px,edgeB(px)):x.moveTo(0,edgeB(0));for(let px=W+bstep;px>=0;px-=bstep)x.lineTo(px,edgeF(px));x.fill();
@@ -581,7 +576,7 @@ function frame(ms){
     if(d.y>gy){if(rings.length<70&&Math.random()<.5&&(gy<YB||gy>YW))rings.push({x:d.x,y:gy,m:ppm(gy),a:0});d.y=-Math.random()*H*.3;d.x=Math.random()*(W+400)-200-sn*H*.5;d.z=Math.random()}
     x.strokeStyle=css(mix(P.sun,[255,255,255],.5),.10+.22*d.z);x.lineWidth=(.6+1.3*d.z)*D;x.beginPath();x.moveTo(d.x,d.y);x.lineTo(d.x-sn*len,d.y-cs*len);x.stroke()}
   const wantS=Math.round(P.snow*300*area);while(flakes.length<wantS)flakes.push({x:Math.random()*W,y:Math.random()*H,z:Math.random(),ph:Math.random()*6});flakes.length=Math.min(flakes.length,wantS);
-  x.fillStyle=css(mix(snowC,[255,255,255],.6));for(const f of flakes){f.y+=(.05+f.z*.1)*H*dt;f.x+=(Math.sin(t*.8+f.ph)*.012+wind*.03)*H*dt;if(f.y>H){f.y=-5;f.x=Math.random()*W}if(f.x>W)f.x-=W;x.globalAlpha=.45+.5*f.z;x.beginPath();x.arc(f.x,f.y,(1+2.6*f.z)*D,0,6.3);x.fill()}x.globalAlpha=1;
+  x.fillStyle=css(mix(snowC,[255,255,255],.6));for(const f of flakes){f.y+=(.05+f.z*.1)*H*dt;f.x+=(Math.sin(t*.8+f.ph)*.012+wind*.03)*H*dt;if(f.y>CH){f.y=-5;f.x=Math.random()*W}if(f.x>W)f.x-=W;x.globalAlpha=.45+.5*f.z;x.beginPath();x.arc(f.x,f.y,(1+2.6*f.z)*D,0,6.3);x.fill()}x.globalAlpha=1;
   if(!RM&&P.blos>.3&&u<5.5){const gust=Math.pow(Math.max(0,Math.sin(t*.37)),3);if(Math.random()<gust*P.blos*8*dt){const f=TREE.FW[Math.random()*TREE.FW.length|0];if(f.on)spawnFall(bx+f.x*mT,by-f.y*mT,'petal',mix([250,200,214],[244,150,180],Math.random()*.5))}}
   falls=falls.filter(f=>f.life<7);
   for(const f of falls){const r=mT*(f.type==='leaf'?.085:f.type==='lpetal'?.075:.036);x.fillStyle=L(f.c,.05);
@@ -589,7 +584,7 @@ function frame(ms){
       x.save();x.translate(f.x,f.y);x.rotate(t*2.2+f.ph);x.scale(1,.5+.5*Math.sin(t*3+f.ph));leafS(-r,0,r,0,r*.45);x.restore()}
     else{f.life+=dt;if(f.wat)f.x+=wind*H*.008*dt;x.globalAlpha=1-cl((f.life-5)/2);x.save();x.translate(f.x,f.y);x.scale(1,Math.max(.25,fore(f.y)));x.rotate(f.ph);leafS(-r,0,r,0,r*.45);x.restore();x.globalAlpha=1}}
   // 11 暗角
-  g=x.createRadialGradient(W/2,H*.5,Math.min(W,H)*.35,W/2,H*.5,Math.hypot(W,H)*.62);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,css(mix(P.dark,[0,0,0],.5),.34));x.fillStyle=g;x.fillRect(0,0,W,H);
+  g=x.createRadialGradient(W/2,CH*.5,Math.min(W,CH)*.35,W/2,CH*.5,Math.hypot(W,CH)*.62);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,css(mix(P.dark,[0,0,0],.5),.34));x.fillStyle=g;x.fillRect(0,0,W,CH);
   const ground=mix(mix(pBot,pTop,.4),snowC,cl(cov*1.2));document.documentElement.style.setProperty('--bot',lum(ground)>.56?'#1c2a2f':'#eef2ee');
   if(AC&&rainG){rainG.gain.setTargetAtTime(S.sound?P.rain*.11:0,AC.currentTime,.3);if(S.sound&&Math.random()<P.rain*dt*9)drip()}
   if(!RM)requestAnimationFrame(frame);
