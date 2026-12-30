@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你是哪個節氣出生？｜二十四節氣</title>
+<meta name="description" content="選出生的年月日，看看那一天是哪個節氣。一幅會隨二十四節氣流轉的山水田園：雪融、插秧、荷開、稻熟、葉落、積雪，配上四季的中式配樂。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="你是哪個節氣出生？">
+<meta property="og:description" content="選出生的年月日，看看那一天是哪個節氣。一幅會隨二十四節氣流轉的山水田園。">
+<meta property="og:url" content="https://guagua3863.github.io/solar-terms/">
+<meta property="og:image" content="https://guagua3863.github.io/solar-terms/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://guagua3863.github.io/solar-terms/preview.jpg">
+<meta name="claude:search" content="二十四節氣動態試作是一幅可以拉動時間軸的向量風景：同一片山、水田與一棵樹，從立春到大寒連續變化。雪融成水、插秧、稻子轉黃、收割、結冰、積雪；樹從紅梅、桃花、新綠、濃蔭到紅葉落盡。主角隨季節輪替：春天的白鷺與燕子，夏天的青蛙、荷葉、蜻蜓與螢火蟲，秋天的梅花鹿與雁群，冬天雪地裡的一對丹頂鶴。每個節氣有名稱、兩行短句、日期與三候。Solar terms, seasons timeline, parallax landscape, generative art.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* 版面構想：整個視窗是一幅會動的風景；四角小字沿用節氣海報，底部一條時間軸控制整年。 */
+:root{color-scheme:dark;--top:#e9f0ec;--bot:#e9f0ec;--panel:rgba(12,20,28,.7);--line:rgba(233,240,236,.3);--gold:#e9c46a;
+--serif:"Noto Serif TC","Songti TC","PMingLiU",serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#0c1620;color:#e9f0ec;font:500 16px/1.7 var(--serif)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.tl,.tr,.bl,.br{position:fixed;transition:color 1.2s,opacity .26s;pointer-events:none}
+.tr:has(button.hide){opacity:0}
+.hide{opacity:0!important}
+.tl{left:clamp(20px,4vw,56px);top:clamp(20px,4vw,52px);font:400 clamp(12px,1.3vw,15px)/1.7 var(--mono);letter-spacing:.14em;color:var(--top);opacity:.85}
+.tr{right:clamp(20px,4vw,56px);top:clamp(16px,3.6vw,46px);margin:0;writing-mode:vertical-rl;font-size:clamp(44px,7.5vw,92px);font-weight:700;line-height:1;letter-spacing:.16em;color:var(--top)}
+.bl{left:clamp(20px,4vw,56px);bottom:108px;color:var(--bot)}
+.bl i{display:block;width:40px;height:2px;background:currentColor;opacity:.6;margin-bottom:14px}
+.bl p{margin:0;font-size:clamp(17px,2.1vw,25px);line-height:1.9;letter-spacing:.14em}
+.br{right:clamp(20px,4vw,56px);bottom:108px;text-align:right;font-size:clamp(12px,1.4vw,16px);line-height:1.9;letter-spacing:.12em;color:var(--bot);opacity:.85}
+</style>
+<canvas id="c" aria-label="隨節氣變化的山水田園風景"></canvas>
+<div class="tl" id="lab"></div>
+<h1 class="tr"><button type="button" id="ttl" aria-label="看這個節氣的說明"></button></h1>
+<div class="bl" id="cp"><i></i><p></p></div>
+<div class="br" id="fx"></div>
+
+<style>
+.bar{position:fixed;left:clamp(12px,3vw,40px);right:clamp(12px,3vw,40px);bottom:14px;z-index:3;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;background:var(--panel);border:1px solid var(--line);padding:10px 14px 8px;color:#e9f0ec}
+.bar button.b{background:transparent;border:1px solid var(--line);padding:3px 12px;font-size:13px;letter-spacing:.14em;cursor:pointer;min-width:4.6em}
+.bar button.b[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.track{min-width:0}
+.track input{width:100%;margin:4px 0 0;accent-color:var(--gold);display:block}
+.ticks{position:relative;height:24px;margin-top:4px}
+.tk{position:absolute;top:0;transform:translateX(-50%);background:none;border:0;padding:2px 0;font-size:12px;letter-spacing:.04em;white-space:nowrap;cursor:pointer;opacity:.62}
+.tk.on{opacity:1;color:var(--gold)}
+.hint{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:3;background:var(--panel);border:1px solid var(--line);padding:4px 14px;font-size:13px;letter-spacing:.12em;color:#e9f0ec;white-space:nowrap;pointer-events:none;transition:opacity .8s}
+@media (max-width:980px){.tk:not(.maj){display:none}}
+@media (max-width:620px){.tk:not(.sea){display:none}.hint{white-space:normal;width:calc(100% - 32px);text-align:center;font-size:12px}.bar{gap:8px;padding:8px 8px 6px}.bar button.b{padding:3px 7px;min-width:0;letter-spacing:.06em}}
+</style>
+<style>
+.tr{pointer-events:auto;cursor:pointer}
+.tr button{all:unset;cursor:pointer;display:block}
+.tr button:focus-visible{outline:2px solid var(--gold);outline-offset:6px}
+.veil{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(8,14,20,.28)}
+.veil[hidden]{display:none}
+.card{width:min(460px,100%);max-height:calc(100vh - 40px);overflow:auto;background:rgba(12,20,28,.88);border:1px solid var(--line);padding:28px 30px 24px;color:#e9f0ec}
+.card .eyebrow{font:400 12px/1.6 var(--mono);letter-spacing:.16em;opacity:.7;margin:0 0 10px}
+.card h2{margin:0;font-size:26px;font-weight:700;letter-spacing:.12em;line-height:1.5}
+.card .big{font-size:64px;font-weight:700;letter-spacing:.14em;line-height:1.15;margin:6px 0 2px;color:var(--gold)}
+.card p{margin:12px 0 0;font-size:15.5px;line-height:1.95;letter-spacing:.04em}
+.card .sub{font-size:13.5px;opacity:.78;letter-spacing:.08em}
+.card .verse{font-size:17px;letter-spacing:.14em;border-left:2px solid var(--gold);padding-left:14px;margin-top:16px}
+.pickers{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;margin-top:20px}
+.pickers label{display:grid;gap:4px;font-size:12.5px;letter-spacing:.14em;opacity:.9}
+.pickers select{background:rgba(255,255,255,.06);color:#e9f0ec;border:1px solid var(--line);padding:8px 8px;font:500 16px var(--serif);width:100%}
+.pickers option{background:#14202a;color:#e9f0ec}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.acts button{background:transparent;border:1px solid var(--line);padding:9px 18px;font-size:15px;letter-spacing:.16em;cursor:pointer}
+.acts button.pri{background:var(--gold);border-color:var(--gold);color:#16202a;font-weight:700}
+.rt{display:flex;gap:8px}
+</style>
+<div class="veil" id="veil" hidden><div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cardT"></div></div>
+<div class="hint" id="hint">點右上角的節氣名稱看說明；動物可以拖動，點一下會叫</div>
+<div class="bar">
+  <button type="button" class="b" id="play" aria-pressed="true">暫停</button>
+  <div class="track">
+    <input type="range" id="year" min="0" max="24" step="0.001" value="22.6" aria-label="節氣時間軸">
+    <div class="ticks" id="ticks"></div>
+  </div>
+  <div class="rt"><button type="button" class="b" id="mine">我的節氣</button><button type="button" class="b" id="snd" aria-pressed="false">聲音</button></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),MAINX=cv.getContext('2d'),TC=document.createElement('canvas'),TCX=TC.getContext('2d');let x=MAINX;
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// ── 二十四節氣：名稱、英文、日期、兩行短句、三候 ──
+const T=[
+['立春','LICHUN','START OF SPRING','二月四日','冰還沒走，','風先換了方向。','東風解凍・蟄蟲始振・魚陟負冰'],
+['雨水','YUSHUI','RAIN WATER','二月十九日','雨細得聽不見，','田先知道了。','獺祭魚・候雁北・草木萌動'],
+['驚蟄','JINGZHE','AWAKENING OF INSECTS','三月五日','一聲雷，','土裡的都醒了。','桃始華・倉庚鳴・鷹化為鳩'],
+['春分','CHUNFEN','SPRING EQUINOX','三月二十日','白天和黑夜，','今天一樣長。','玄鳥至・雷乃發聲・始電'],
+['清明','QINGMING','PURE BRIGHTNESS','四月五日','雨停的時候，','山是新的。','桐始華・田鼠化為鴽・虹始見'],
+['穀雨','GUYU','GRAIN RAIN','四月二十日','最後一場春雨，','留給秧苗。','萍始生・鳴鳩拂其羽・戴勝降于桑'],
+['立夏','LIXIA','START OF SUMMER','五月五日','蛙開始叫，','夜就短了。','螻蟈鳴・蚯蚓出・王瓜生'],
+['小滿','XIAOMAN','GRAIN BUDS','五月二十一日','穗才半滿，','剛剛好。','苦菜秀・靡草死・麥秋至'],
+['芒種','MANGZHONG','GRAIN IN EAR','六月六日','忙著種的人，','沒空看天。','螳螂生・鵙始鳴・反舌無聲'],
+['夏至','XIAZHI','SUMMER SOLSTICE','六月二十一日','影子最短的一天，','日子最長。','鹿角解・蜩始鳴・半夏生'],
+['小暑','XIAOSHU','MINOR HEAT','七月七日','風是熱的，','蜻蜓飛得很低。','溫風至・蟋蟀居壁・鷹始摯'],
+['大暑','DASHU','MAJOR HEAT','七月二十三日','熱到盡頭，','草裡亮起了螢火。','腐草為螢・土潤溽暑・大雨時行'],
+['立秋','LIQIU','START OF AUTUMN','八月七日','還是熱，','但風裡有別的東西了。','涼風至・白露降・寒蟬鳴'],
+['處暑','CHUSHU','END OF HEAT','八月二十三日','暑氣到這裡，','稻子低下頭。','鷹乃祭鳥・天地始肅・禾乃登'],
+['白露','BAILU','WHITE DEW','九月七日','清晨的草尖，','各自頂著一顆涼。','鴻雁來・玄鳥歸・群鳥養羞'],
+['秋分','QIUFEN','AUTUMN EQUINOX','九月二十三日','收成的人，','和落日一起回家。','雷始收聲・蟄蟲坯戶・水始涸'],
+['寒露','HANLU','COLD DEW','十月八日','雁往南飛，','露水開始扎手。','鴻雁來賓・雀入大水為蛤・菊有黃華'],
+['霜降','SHUANGJIANG','FROST DESCENT','十月二十三日','葉子紅到最後，','就落了。','豺乃祭獸・草木黃落・蟄蟲咸俯'],
+['立冬','LIDONG','START OF WINTER','十一月七日','田空下來，','水面結了第一層薄冰。','水始冰・地始凍・雉入大水為蜃'],
+['小雪','XIAOXUE','MINOR SNOW','十一月二十二日','雪還很輕，','落地就不見。','虹藏不見・天氣上升地氣下降・閉塞而成冬'],
+['大雪','DAXUE','MAJOR SNOW','十二月七日','一夜之間，','路和田沒有了分別。','鶡鴠不鳴・虎始交・荔挺出'],
+['冬至','DONGZHI','WINTER SOLSTICE','十二月二十二日','夜最長的一天，','光從這裡回頭。','蚯蚓結・麋角解・水泉動'],
+['小寒','XIAOHAN','MINOR COLD','一月五日','最冷的還沒到，','梅已經開了一朵。','雁北鄉・鵲始巢・雉始雊'],
+['大寒','DAHAN','MAJOR COLD','一月二十日','冷到底了，','再過去就是春天。','雞乳・征鳥厲疾・水澤腹堅']];
+const DESC=[
+'二十四節氣的第一個。「立」是開始的意思，古人以這一天作為春季的起點；此時白晝漸長、東風轉暖，但多數地方仍在寒冷之中，是冬春交接的時刻。',
+'降水由雪轉為雨、雨量逐漸增加的時節。冰雪消融、土壤返潮，草木開始萌動，農家也在這時為春耕整地備水。',
+'天氣回暖、春雷始鳴，古人認為蟄伏在土中過冬的昆蟲被雷聲驚醒，因此得名。桃花在這個時候開放，春耕也由此展開。',
+'太陽直射赤道，各地晝夜幾乎等長，也正好是春季的中點。燕子在這時北返，此後北半球的白天一天比一天長。',
+'取天氣清朗、景物明淨之意，草木在這時生長得潔淨而分明。它同時是掃墓祭祖與踏青的日子，是少數兼具節氣與節日身分的一個。',
+'春季的最後一個節氣，名稱來自「雨生百穀」：此時雨水增多，正有利於穀類作物的播種與生長。過了穀雨，寒潮大致結束，氣溫回升加快。',
+'夏季的開始。氣溫明顯升高、雷雨增多，田裡的作物進入旺盛生長的階段，蛙鳴也在這個時候響起。',
+'原指北方麥類等夏熟作物的籽粒開始飽滿、但尚未成熟，所以稱「小滿」；在南方則常被解釋為雨水漸豐、田水將滿。',
+'「芒」指有芒的穀類作物。此時麥類成熟待收，稻穀則要趕著栽種，一收一種都集中在這段時間，是一年中農事最忙的時候。',
+'太陽直射北回歸線，是北半球一年中白晝最長、正午太陽最高的一天。過了夏至，白天開始逐日縮短，但最熱的日子還在後頭。',
+'「暑」是炎熱的意思，小暑表示天氣開始炎熱、但還沒有到最熱的時候。此時常有熱風與午後雷雨，作物生長迅速。',
+'一年中最熱的時節，高溫與潮濕並行，午後常有大雨。古人說「腐草為螢」，指的就是這個時候在濕熱草叢間出現的螢火蟲。',
+'秋季的開始。暑氣一時還不會退去，但早晚開始有涼風，作物陸續進入成熟的階段。',
+'「處」有終止的意思，處暑即炎熱的暑天到此為止。日夜溫差逐漸拉大，穀物在這時成熟，古人稱之為「禾乃登」。',
+'夜間氣溫下降，空氣中的水氣在草木上凝結成露珠，因而得名。這是天氣轉涼的明顯標誌，候鳥也開始南遷。',
+'太陽再次直射赤道，晝夜等長，也是秋季的中點。此後北半球夜晚長於白天，各地陸續進入秋收。',
+'露水比白露時更冷，接近凝結成霜。此時秋意已深，雁群南飛，菊花開放。',
+'秋季的最後一個節氣。天氣漸冷，北方開始出現初霜，草木枯黃落葉，動物準備過冬。',
+'冬季的開始。「冬」有終了、收藏的意思：作物收曬完畢、入倉貯藏，水面開始結出薄冰。',
+'氣溫下降到開始降雪，但雪量還不大，所以稱「小雪」。這個名稱反映的是黃河流域的氣候，在台灣平地並不會下雪。',
+'降雪的機會與雪量都比小雪時更大，北方地面開始出現積雪。這同樣是依黃河流域的氣候所定的名稱。',
+'太陽直射南回歸線，是北半球一年中白晝最短、夜晚最長的一天。過了冬至白天又開始變長，古人因此把它看作陽氣回升的起點，有「冬至大如年」的說法。',
+'天氣進入一年中最冷的階段。名稱上雖然是「小」，但在不少地區的氣象紀錄裡，小寒反而比大寒更冷。',
+'二十四節氣的最後一個，寒冷到了盡頭。過了大寒就是立春，新的一輪節氣由此開始。'];
+// ── 每個節氣一組場景參數；時間軸在相鄰兩組之間連續內插 ──
+// 天頂 地平線 近景深色 日月 | 雨 雪 積雪 冰 水 稻高 稻黃 葉量 葉色 花 山綠 山紅 霧 日高
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const K=[
+['#8fa9c4','#f1e3da','#3c4a63','#fff3e0',.15,.1,.45,.5,.5,0,0,0,0,.3,.1,0,.5,.45],
+['#9db4bb','#dfe9e5','#21414a','#f6f8f3',.6,0,.08,0,1,0,0,.1,0,.6,.25,0,.7,.5],
+['#7f93a8','#e3e2d6','#2b3f4d','#fbf6e6',.75,0,0,0,1,.05,0,.25,0,1,.4,0,.5,.5],
+['#86bcd6','#f6e9d8','#2a4a58','#fff6dc',.2,0,0,0,1,.15,0,.45,0,.9,.55,0,.35,.55],
+['#8fc6c9','#eaf2e2','#24504e','#fbfbee',.45,0,0,0,1,.3,0,.65,.1,.4,.7,0,.6,.6],
+['#88b9b3','#e4eedc','#1f4a44','#f6f9ea',.7,0,0,0,1,.4,0,.8,.2,0,.8,0,.6,.6],
+['#6fb7e0','#f3f0d2','#1c4a4f','#fff8d6',.1,0,0,0,.9,.55,0,.9,.3,0,.9,0,.25,.7],
+['#5fb2e6','#f7efc8','#184a45','#fff6c8',.25,0,0,0,.8,.7,.05,1,.4,0,1,0,.2,.75],
+['#6aa9c9','#e9e6c4','#1b473f','#fbf3cf',.55,0,0,0,.8,.8,.1,1,.5,0,1,0,.4,.7],
+['#4fa8ea','#fdf3c0','#15463f','#fffbe0',0,0,0,0,.7,.9,.15,1,.55,0,1,0,.1,.85],
+['#58a6e0','#ffe9b8','#174238','#fff2c0',.1,0,0,0,.7,.95,.2,1,.6,0,1,0,.15,.8],
+['#3b3f7a','#f29f76','#1d2140','#ffd08a',0,0,0,0,.7,1,.3,1,.6,0,.95,0,.2,.12],
+['#6f9fcf','#fbe3b6','#26473a','#fff1c4',.1,0,0,0,.6,1,.5,1,.62,0,.85,.1,.2,.7],
+['#7ba4c4','#f8dfb0','#2c4634','#ffedb8',.2,0,0,0,.4,1,.75,.95,.68,0,.7,.2,.25,.65],
+['#8fb0c8','#f5e6cf','#33483c','#fff3d6',0,0,0,0,.3,1,.95,.9,.72,0,.55,.35,.6,.55],
+['#566c9c','#f4a878','#33304a','#ffcf8c',0,0,0,0,.15,.25,1,.85,.8,0,.4,.55,.3,.1],
+['#7f9fbe','#f0dcc0','#3c4046','#fff0d0',.1,0,0,0,.1,.12,1,.8,.88,0,.25,.8,.4,.5],
+['#8a9fb8','#efd3bc','#40393f','#ffeacc',0,0,0,0,.1,.1,1,.6,1,0,.1,1,.45,.45],
+['#8d9db0','#e6dcd6','#3b3d47','#f8efe4',.1,.05,.05,.25,.15,.08,1,.25,1,0,0,.6,.5,.4],
+['#98a5b5','#e4e2e2','#3a4250','#f3f1ee',0,.35,.35,.5,.2,.05,1,.05,1,0,0,.3,.6,.4],
+['#8793a8','#dfe3ea','#354054','#eef1f5',0,.9,.85,.8,.2,0,1,0,1,0,0,.1,.7,.35],
+['#10183a','#3c5880','#0a1024','#e8eef8',0,.3,1,1,.2,0,1,0,1,0,0,0,.4,.6],
+['#9aaac4','#eee6e8','#3a4662','#fff4ec',0,.2,1,1,.2,0,1,0,1,.04,0,0,.5,.35],
+['#86a0c8','#f4e9e4','#36456a','#fff0e2',0,.5,.95,1,.2,0,1,0,1,.12,0,0,.45,.4]
+].map(r=>[hex(r[0]),hex(r[1]),hex(r[2]),hex(r[3]),...r.slice(4)]);
+const NM=['rain','snow','cover','ice','water','cropH','gold','leaf','lcol','blos','veg','aut','fog','sunY'];
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const css=(c,a)=>a===undefined?`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`:`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const lum=c=>(.299*c[0]+.587*c[1]+.114*c[2])/255,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+function scene(u){const i=Math.floor(u)%24,j=(i+1)%24;let f=u-Math.floor(u);f=f*.5+f*f*(3-2*f)*.5;const A=K[i],B=K[j],o={top:mix(A[0],B[0],f),hor:mix(A[1],B[1],f),dark:mix(A[2],B[2],f),sun:mix(A[3],B[3],f)};NM.forEach((n,k)=>o[n]=A[4+k]+(B[4+k]-A[4+k])*f);o.fogc=mix(o.hor,[255,255,255],.35);return o}
+function pres(u,a,b,fd=.6){let m=0;for(const k of[-24,0,24]){const v=u+k;m=Math.max(m,cl(Math.min((v-a)/fd,(b-v)/fd)))}return m*m*(3-2*m)}
+const dry=u=>u>=13?cl((u-13)/3):cl(1-(u-2)/3.5);   // 草與蘆葦：秋天轉枯，春天返青
+let S={u:22.6,auto:!RM,sound:false},uT=null;
+let W=0,H=0,D=1,HOR=0,YB=0,YF=0,YW=0;
+// ── 空間：相機離地 1.2 公尺，地面上任一點的「每公尺幾像素」只由它離地平線多遠決定，所有東西的大小都從這裡算 ──
+const HCM=1.2,ppm=y=>(y-HOR)/HCM,fore=y=>(y-HOR)/H;   // fore：地面上的圓在該處被壓扁的比例
+const hash=(i,s)=>{const v=Math.sin(i*127.1+s*311.7)*43758.5453;return v-Math.floor(v)};
+function n1(v,s){const i=Math.floor(v),f=v-i,q=f*f*(3-2*f);return hash(i,s)*(1-q)+hash(i+1,s)*q}
+function fbm(v,s){let a=.5,t=0,n=0;for(let o=0;o<4;o++){t+=a*n1(v,s+o*17);n+=a;a*=.5;v*=2.03}return t/n}
+const LAY=[{b:.38,a:.20,f:1.1,s:3},{b:.41,a:.19,f:1.6,s:11},{b:.44,a:.17,f:2.2,s:23},{b:.47,a:.14,f:3.0,s:37},{b:.492,a:.10,f:4.1,s:51}];
+const ridge=(L,px)=>(L.b-L.a*Math.pow(fbm(px/H*L.f,L.s),1.25))*H;
+// ── 造型用的基本形：兩頭尖的葉形、由粗到細的肢段、沿曲線變細的頸、不規則的團塊、五瓣花 ──
+function leafS(x0,y0,x1,y1,w,b=0){const mx=(x0+x1)/2,my=(y0+y1)/2,dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;x.beginPath();x.moveTo(x0,y0);x.quadraticCurveTo(mx+nx*(w+b),my+ny*(w+b),x1,y1);x.quadraticCurveTo(mx-nx*(w-b),my-ny*(w-b),x0,y0);x.fill()}
+function limb(P,Wd){for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,w0=Wd[i]/2,w1=Wd[i+1]/2;
+  x.beginPath();x.moveTo(a[0]+nx*w0,a[1]+ny*w0);x.lineTo(b[0]+nx*w1,b[1]+ny*w1);x.lineTo(b[0]-nx*w1,b[1]-ny*w1);x.lineTo(a[0]-nx*w0,a[1]-ny*w0);x.fill();x.beginPath();x.arc(b[0],b[1],w1,0,6.3);x.fill()}
+  x.beginPath();x.arc(P[0][0],P[0][1],Wd[0]/2,0,6.3);x.fill()}
+function taper(p0,c1,c2,p3,w0,w1,n=16){const L=[],R=[],C=[];for(let i=0;i<=n;i++){const s=i/n,m=1-s,
+  bx=m*m*m*p0[0]+3*m*m*s*c1[0]+3*m*s*s*c2[0]+s*s*s*p3[0],by=m*m*m*p0[1]+3*m*m*s*c1[1]+3*m*s*s*c2[1]+s*s*s*p3[1],
+  dx=3*m*m*(c1[0]-p0[0])+6*m*s*(c2[0]-c1[0])+3*s*s*(p3[0]-c2[0]),dy=3*m*m*(c1[1]-p0[1])+6*m*s*(c2[1]-c1[1])+3*s*s*(p3[1]-c2[1]),l=Math.hypot(dx,dy)||1,w=(w0+(w1-w0)*s)/2;
+  L.push([bx-dy/l*w,by+dx/l*w]);R.push([bx+dy/l*w,by-dx/l*w]);C.push([bx,by])}
+  strip(L,R,0,n);return{L,R,C}}
+function strip(A,B,i0,i1){x.beginPath();for(let i=i0;i<=i1;i++)i===i0?x.moveTo(A[i][0],A[i][1]):x.lineTo(A[i][0],A[i][1]);for(let i=i1;i>=i0;i--)x.lineTo(B[i][0],B[i][1]);x.closePath();x.fill()}
+const between=(A,B,k)=>A.map((p,i)=>[p[0]+(B[i][0]-p[0])*k,p[1]+(B[i][1]-p[1])*k]);
+function blob(cx,cy,r,s,sy=1){const n=9,P=[];for(let i=0;i<n;i++){const a=i/n*6.283,rr=r*(.76+.36*hash(i,s));P.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*sy])}
+  x.beginPath();let p=P[n-1],q=P[0];x.moveTo((p[0]+q[0])/2,(p[1]+q[1])/2);for(let i=0;i<n;i++){p=P[i];q=P[(i+1)%n];x.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}x.fill()}
+function flower(cx,cy,r,rot,cp,cc){x.fillStyle=cp;for(let i=0;i<5;i++){const a=rot+i*1.2566;x.beginPath();x.ellipse(cx+Math.cos(a)*r*.55,cy+Math.sin(a)*r*.55,r*.52,r*.36,a,0,6.3);x.fill()}x.fillStyle=cc;x.beginPath();x.arc(cx,cy,r*.24,0,6.3);x.fill()}
+// ── 場景資料 ──
+let drops=[],flakes=[],rings=[],plants=[],farRows=[],glints=[],stars=[],puffs=[],birds=[],snowA=[],snowB=[],falls=[],TREE={B:[],LV:[],FW:[]},flies=[],dfly=[],tuftB=[],tuftF=[],trees=[],reeds=[];
+function buildTree(){const B=[];let id=0;
+  (function br(x0,y0,ang,len,w,d){const x1=x0+Math.sin(ang)*len,y1=y0+Math.cos(ang)*len,px=Math.cos(ang),py=-Math.sin(ang),k1=(hash(id,65)-.5)*.34*len,k2=(hash(id,66)-.5)*.3*len,
+    c1=[x0+(x1-x0)*.33+px*k1,y0+(y1-y0)*.33+py*k1],c2=[x0+(x1-x0)*.7+px*k2,y0+(y1-y0)*.7+py*k2+(d>1?.07*len:0)],w1=w*(d===0?.78:.66),P=[],Wd=[],n=d<2?10:6,me=id;
+    for(let i=0;i<=n;i++){const q=i/n,m=1-q;P.push([m*m*m*x0+3*m*m*q*c1[0]+3*m*q*q*c2[0]+q*q*q*x1,m*m*m*y0+3*m*m*q*c1[1]+3*m*q*q*c2[1]+q*q*q*y1]);
+      Wd.push((w+(w1-w)*q)*(1+(hash(id*7+i,67)-.5)*(d<3?.22:.08))*(d===0?1+.22*Math.pow(1-q,3):1))}
+    const mk=[];if(d<=2){const cnt=d===0?18:d===1?10:5;for(let k=0;k<cnt;k++){const o=hash(id*13+k,69)-.5;mk.push({i:1+(hash(id*11+k,68)*(n-2)|0),o,l:.5+hash(id*17+k,70),lt:o>.06&&hash(id+k,72)<.75})}}
+    B.push({P,Wd,d,mk,kn:d===0?3+(hash(id,73)*4|0):-1,id:me});id++;
+    if(d>=1&&d<=3&&hash(me,75)<.65){const p=P[n>>1];br(p[0],p[1],ang+(hash(me,76)<.5?-1:1)*(.7+hash(me,77)*.4),len*.5,Wd[n>>1]*.5,Math.max(d+2,4))}
+    if(d>=5)return;const nc=d===0?3:(d<4&&hash(me,74)<.3?3:2);
+    for(let i=0;i<nc;i++){const sp=d===0?[-.95,-.12,.82][i]:nc===3?[-.52,.04,.5][i]+(hash(me+i,64)-.5)*.2:(i?.44:-.44)+(hash(me+i,64)-.5)*.3;br(x1,y1,ang*.72+sp,len*(d===0?1.3:.74),w1*(d===0?.74:i?.8:.92),d+1)}})(0,0,.06,.8,.22,0);
+  // 葉子長在細枝上：沿著每根細枝左右交錯；花直接開在枝條上
+  const LV=[],FW=[];for(const b of B){const n=b.P.length-1;
+    if(b.d>=3)for(let i=1;i<=n;i++){const p=b.P[i],q=b.P[i-1],dir=Math.atan2(p[1]-q[1],p[0]-q[0]),per=b.d>=5?3:2;for(let k=0;k<per;k++){const sd=b.id*37+i*5+k,side=(i+k)%2?1:-1,da=dir+side*(.45+hash(sd,3)*.9),ln=.2+hash(sd,4)*.13,lx=q[0]+(p[0]-q[0])*hash(sd,1),ly=q[1]+(p[1]-q[1])*hash(sd,1);
+      LV.push({x:lx,y:ly,da,ln,th:hash(sd,5)*.85,fu:15.3+hash(sd,6)*4,tn:(ly-1.9)*.28+lx*.13+Math.sin(da)*.3+(hash(sd,7)-.5)*.5,v:hash(sd,8)<.4?1:0,ns:b.id,on:false})}}
+    if(b.d>=2)for(let i=1;i<=n;i++){const sd=b.id*53+i;if(hash(sd,2)>.5)continue;const p=b.P[i],q=b.P[i-1],l=Math.hypot(p[0]-q[0],p[1]-q[1])||1,side=hash(sd,9)<.5?1:-1,r=.055+hash(sd,3)*.065,o=b.Wd[i]/2+r*.45;
+      FW.push({x:p[0]-(p[1]-q[1])/l*o*side,y:p[1]+(p[0]-q[0])/l*o*side,r,rot:hash(sd,4)*6.283,tilt:.15+hash(sd,5)*.85,th:hash(sd,6),du:3.1+hash(sd,7)*2.3,ns:b.id,on:false})}}
+  LV.sort((a,b)=>a.tn-b.tn);TREE={B,LV,FW}}
+const LOTUS=[[.30,.80,.24,0],[.37,.845,.28,0],[.26,.87,.25,0],[.43,.80,.21,.36],[.34,.775,.2,.4],[.46,.87,.29,0],[.22,.83,.21,.44],[.52,.81,.21,0],[.53,.85,.25,.4],[.56,.885,.28,0],[.4,.89,.24,0],[.48,.835,.2,0],[.31,.84,.2,.3]];
+const LFLOW=[[.4,.795,.6],[.5,.835,.68],[.29,.85,.62]],STOOK=[[-6,9],[-2,11.5],[3,8.6],[7.5,12.5],[11,9.6],[-10.5,13.5],[1,16]];
+function build(){
+  plants=[];const zs=[];for(let Z=7.35;Z<21;Z*=1.045)zs.push(Z);
+  zs.reverse().forEach((Z,zi)=>{const y=HOR+HCM*H/Z,m=ppm(y),half=Math.ceil((W/2+40)/m/.36);for(let k=-half;k<=half;k++){const id=k*97+zi*13,px=W/2+(k*.36+(hash(id,6)-.5)*.06)*m;plants.push({x:px,y:y+(hash(id,7)-.5)*m*.08,m,zi,n:zs.length,ph:hash(id,5)*6.28,v:.82+hash(id,8)*.36,sd:id})}});
+  farRows=[];const yA=HOR+HCM*H/21,yZ=HOR+H*.014,mA=ppm(yA),mZ=ppm(yZ);for(let X=-70;X<=70;X+=.72)farRows.push([W/2+X*mA,yA,W/2+X*mZ,yZ]);
+  glints=Array.from({length:60},(_,i)=>({x:hash(i,1)*W,y:YW+Math.pow(hash(i,2),1.4)*(H-YW),w:(20+hash(i,3)*90)*D,ph:hash(i,4)*6.28}));
+  stars=Array.from({length:90},(_,i)=>({x:hash(i,7)*W,y:hash(i,8)*HOR*.8,r:(.6+hash(i,9)*1.2)*D,ph:hash(i,10)*6.28}));
+  puffs=Array.from({length:7},(_,i)=>({x:hash(i,12)*W*1.4,y:HOR-H*(.01+hash(i,13)*.1),r:H*(.12+hash(i,14)*.16),v:(.004+hash(i,15)*.008)}));
+  const mk=(n,y0,y1,sd)=>Array.from({length:n},(_,i)=>{const y=y0+hash(i,sd)*(y1-y0);return{x:hash(i,sd+1)*W*1.1-W*.05,y,r:(.35+hash(i,sd+2)*.9)*Math.min(ppm(y),H*.2),th:hash(i,sd+3)}}).sort((a,b)=>a.y-b.y);
+  snowA=mk(90,HOR+H*.02,YB,21);snowB=mk(70,YW+H*.01,H,41);
+  flies=Array.from({length:34},(_,i)=>({x:hash(i,31),y:hash(i,32),ph:hash(i,33)*6.28,sp:.3+hash(i,34)*.6}));
+  dfly=Array.from({length:3},(_,i)=>({x:W*(.3+i*.2),y:YW,tx:W*.5,ty:YW,tm:0,d:1}));
+  tuftB=Array.from({length:90},(_,i)=>({x:hash(i,51)*W,h:.12+hash(i,52)*.22,sd:i,fl:hash(i,53)<.3?(hash(i,54)*3|0):-1}));
+  tuftF=Array.from({length:110},(_,i)=>({x:hash(i,55)*W,h:.14+hash(i,56)*.3,sd:i+200,fl:hash(i,57)<.34?(hash(i,58)*3|0):-1,lo:hash(i,59)<.4}));
+  trees=Array.from({length:44},(_,i)=>({x:(i+hash(i,71)*.8)/44*W*1.04-W*.02,h:3+hash(i,72)*4.5,k:hash(i,73)<.35?1:0,sd:i})).filter(t=>hash(t.sd,74)>.18);
+  reeds=Array.from({length:16},(_,i)=>({x:W*(.895+hash(i,81)*.11),y:YW+H*(.002+hash(i,82)*.03),h:.7+hash(i,83)*.5,sd:i,hd:hash(i,84)<.6})).sort((a,b)=>a.y-b.y);
+  drops=[];flakes=[];rings=[];falls=[];buildTree()}
+function resize(){D=Math.min(devicePixelRatio||1,2);W=cv.width=Math.round(innerWidth*D);H=cv.height=Math.round(innerHeight*D);HOR=H*.5;YB=HOR+H*.165;YF=HOR+H*.205;YW=YF+H*.022;build();if(RM)frame(0)}
+addEventListener('resize',resize);
+const edgeB=px=>YB+(n1(px/H*3,81)-.5)*H*.006,edgeF=px=>YF+(n1(px/H*2.2,82)-.5)*H*.01;
+// ── 涉禽骨架：小白鷺與丹頂鶴共用。腿有跗關節，身體有翼面與陰影面，頸是 S 形 ──
+const mkW=o=>({off:0,dir:o.dir||1,face:o.dir||1,mode:'stand',tm:1+Math.random()*3,ph:0,peck:0,pt:0,look:0,wa:0,pr:1,pp:1,t:Math.random()*9,range:o.range||70,...o});
+function updW(s,dt){s.t+=dt;if(s.drag>0){s.drag-=dt;s.ph+=dt*1.5}if(s.hop>0){s.hop+=dt/.5;if(s.hop>=1){s.hop=0;s.mode='peck';s.pt=0}}if(s.pr<1){s.ph+=dt*.9;s.dir=(s.pr>s.pp)===(s.fx>.5)?-1:1}s.pp=s.pr;s.face+=(s.dir-s.face)*Math.min(1,dt*7);s.tm-=dt;
+  if(s.mode==='peck'){s.pt+=dt/1.8;s.peck=Math.pow(Math.sin(Math.min(1,s.pt)*Math.PI),.8);if(s.pt>=1){s.mode='stand';s.tm=1.5+Math.random()*3;s.peck=0}}
+  else if(s.mode==='walk'){s.off+=s.dir*dt*15;s.ph+=dt*.8;if(s.tm<=0){s.mode='stand';s.tm=1.5+Math.random()*3.5}}
+  else if(s.tm<=0){const r=Math.random();if(r<.45){s.mode='peck';s.pt=0}else if(r<.85){s.mode='walk';s.tm=2.4+Math.random()*3;if(Math.abs(s.off)>s.range)s.dir=-Math.sign(s.off);else if(Math.random()<.25)s.dir*=-1}else s.tm=2+Math.random()*3}
+  s.wa+=((s.mode==='walk'||s.drag>0?1:0)-s.wa)*Math.min(1,dt*6);s.look+=((s.mode==='stand'?Math.sin(s.t*.5)*7:0)-s.look)*Math.min(1,dt*2)}
+function wader(o,s,px,py,z,al,refl){
+  const pr=s.pr;if(pr<=.005||al<=.01)return;px+=(1-pr)*W*(s.fx>.5?1.15-s.fx:-(s.fx+.15))+s.off*z;const f=Math.abs(s.face)<.12?.12*s.dir:s.face,wd=s.wade?16:0;
+  if(!refl&&!s.wade){x.fillStyle=o.ground;x.beginPath();x.ellipse(px,py,46*z,46*z*fore(py)*1.2,0,0,6.3);x.fill()}
+  x.save();x.translate(px,py);const hopY=s.hop>0?Math.sin(s.hop*3.1416)*34:0;x.scale(z*f,(refl?.8:-1)*z);x.translate(0,-wd+hopY);x.globalAlpha=al*(refl?.24:1);
+  const e=pr<1?0:s.peck,w=pr<1?1:s.wa,hk=hopY/34;
+  if(s.wade){x.save();x.beginPath();x.rect(-300,wd-hopY,600,500);x.clip()}
+  for(const k of[0,1]){const a=s.ph*6.283+k*Math.PI,l=w*Math.max(0,Math.sin(a)),hx=k?7:-5,fx=hx+(k?5:-4)-w*Math.cos(a)*9-hk*(k?2:7),fy=l*16+hk*(k?6:13),kn=[hx-9-l*8-hk*5,50+fy*.5];
+    x.fillStyle=k?o.leg:o.legFar;limb([[hx,94],kn,[fx,fy+2]],[5.4,3.8,3.2]);x.beginPath();x.arc(kn[0],kn[1],2.9,0,6.3);x.fill();
+    x.fillStyle=o.foot;leafS(fx-1,fy+1.6,fx+15,fy+1-l*4,1.7);leafS(fx-1,fy+1.6,fx+12,fy+3.4-l*4,1.5);leafS(fx,fy+1.6,fx-8,fy+1,1.4)}
+  if(s.wade)x.restore();
+  x.translate(0,92);x.rotate(-e*.36+Math.sin(s.t*1.3)*.008);x.translate(0,-92+Math.sin(s.t*1.3));
+  x.fillStyle=o.shade;leafS(-3,100,-7,66,7.5);leafS(9,100,8,68,7);                                   // 腿根的羽毛
+  if(o.bustle){x.fillStyle=o.bustle;for(let i=0;i<5;i++)leafS(-16-i*4,122-i*3,-74-i*5,96-i*11,10,3);x.fillStyle=o.bustleL;leafS(-18,121,-70,100,3,2)}
+  else{x.fillStyle=o.deep;leafS(-34,96,-86,70,6.5);x.fillStyle=o.shade;leafS(-30,102,-80,78,6.5)}   // 尾羽
+  x.fillStyle=o.body;x.beginPath();x.moveTo(39,114);x.bezierCurveTo(36,144,-16,142,-68,84);x.bezierCurveTo(-44,74,-12,68,12,74);x.bezierCurveTo(30,80,41,96,39,114);x.fill();
+  x.fillStyle=o.shade;x.beginPath();x.moveTo(36,102);x.bezierCurveTo(22,84,-20,78,-68,84);x.bezierCurveTo(-44,74,-12,68,12,74);x.bezierCurveTo(27,79,36,90,36,102);x.fill();
+  x.fillStyle=o.wing;x.beginPath();x.moveTo(18,123);x.bezierCurveTo(-6,136,-42,116,-70,86);x.bezierCurveTo(-44,90,-14,92,14,106);x.bezierCurveTo(22,110,22,119,18,123);x.fill();
+  x.fillStyle=o.shade;for(let i=0;i<4;i++)leafS(-10-i*13,112-i*5.5,-34-i*12,92-i*3,3.4,2);            // 覆羽的層次
+  if(o.plume){x.fillStyle=o.body;for(let i=0;i<5;i++){const sw=Math.sin(s.t*1.1+i)*4;leafS(-4-i*8,126-i*3,-92-i*5+sw,62+i*7,1.5,6+i)}x.fillStyle=o.shade;for(let i=0;i<3;i++)leafS(30+i*3,114,34+i*5,88+i*3,2.4)}
+  const L=(a,b)=>[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e],Hd=L([42,206+s.look],[112,58]);
+  x.fillStyle=o.neck;const nk=taper([28,117],L([74,142],[70,136]),L([0,176],[94,122]),Hd,16,7.4);
+  x.fillStyle=o.neckShade;strip(nk.R,between(nk.R,nk.C,.6),0,13);
+  if(o.nape){x.fillStyle=o.nape;strip(nk.L,between(nk.L,nk.C,.85),5,16)}
+  x.translate(Hd[0],Hd[1]);x.rotate(-.1-e*.7);
+  if(o.plume){x.fillStyle=o.body;leafS(-6,4,-40,-8+Math.sin(s.t*1.4)*2,1.3,3);leafS(-6,2,-33,-15,1.2,2)}
+  x.fillStyle=o.bill;x.beginPath();x.moveTo(7,5.6);x.lineTo(56,-1.6);x.lineTo(7,-5.6);x.fill();
+  x.fillStyle=o.billL;x.beginPath();x.moveTo(7,5.6);x.lineTo(56,-1.6);x.lineTo(9,1.2);x.fill();
+  x.fillStyle=o.head;x.beginPath();x.moveTo(-9.5,0);x.bezierCurveTo(-9.5,9.5,4,9.5,11,5.8);x.lineTo(11,-5.8);x.bezierCurveTo(4,-9.2,-9.5,-8.5,-9.5,0);x.fill();
+  if(o.cheek){x.fillStyle=o.cheek;leafS(1,1,-10,-3,3.6)}
+  if(o.crown){x.fillStyle=o.crown;x.beginPath();x.moveTo(-7,5.5);x.bezierCurveTo(-4,11.5,6,11,9,6.4);x.bezierCurveTo(4,7.6,-3,7.4,-7,5.5);x.fill()}
+  if(o.lore){x.fillStyle=o.lore;x.beginPath();x.moveTo(4.5,4);x.lineTo(14,3.6);x.lineTo(8,-.6);x.fill()}
+  x.fillStyle=o.iris;x.beginPath();x.arc(3.6,2.2,2.5,0,6.3);x.fill();x.fillStyle='#16191c';x.beginPath();x.arc(3.8,2.2,1.5,0,6.3);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(4.4,2.9,.55,0,6.3);x.fill();
+  x.restore();
+  if(s.wade&&!refl&&w<.5){x.strokeStyle=o.ring;x.lineWidth=1.2*D;for(const k of[-4,9]){x.beginPath();x.ellipse(px+k*z*f,py,(8+Math.sin(s.t*2+k)*2)*z,3*z*fore(py)*3,0,0,6.3);x.stroke()}}}
+// ── 梅花鹿：四肢有關節，白臀斑、背上兩排白點、角有分叉；會低頭吃草、甩尾 ──
+const DEER={t:0,g:0,gt:4,gz:false,fl:0,x:null,face:1,dir:1,ph:0,mv:0,ear:0,dx:0,hop:0};
+const sm=v=>v*v*(3-2*v);
+function deerUpd(u,dt){const s=DEER,tx=-.16+.58*sm(cl((u-13.4)/.8))+.8*sm(cl((u-17.7)/.8))+s.dx;if(s.x===null)s.x=tx;const dx=tx-s.x;s.x=tx;const moving=Math.abs(dx)*W>.12;
+  const held=DRAG&&DRAG.k==='deer';if(moving){if(!held)s.dir=dx>0?1:-1;s.ph+=Math.abs(dx)*W/(H*.12)*(held&&(dx>0)!==(s.dir>0)?-1:1)}else if(!held&&Math.abs(s.dx)<.001)s.dir=1;if(s.hop>0){s.hop+=dt/.62;if(s.hop>=1)s.hop=0}s.mv+=((moving?1:0)-s.mv)*.18;s.face+=(s.dir-s.face)*.22;
+  s.t+=dt;s.gt-=dt;if(s.gt<=0){s.gz=!s.gz;s.gt=s.gz?4+Math.random()*4:4+Math.random()*5}if(s.mv>.3)s.gz=false;s.g+=((s.gz?1:0)-s.g)*Math.min(1,dt*1.3);s.fl*=1-Math.min(1,dt*2);if(Math.random()<dt*.3)s.fl=1;s.ear*=1-Math.min(1,dt*4);if(Math.random()<dt*.4)s.ear=1}
+function deer(px,py,z,c){const s=DEER,mv=s.mv,ge=sm(cl(s.g)),g=ge+(ge>.9?Math.sin(s.t*7)*.015:0),f=Math.abs(s.face)<.12?.12:s.face,cy2=s.ph*6.283,bob=mv*Math.abs(Math.sin(cy2))*2.6,hp=s.hop>0?Math.sin(s.hop*3.1416):0;
+  x.fillStyle=c.ground;x.beginPath();x.ellipse(px,py,62*z*(1-.3*hp),62*z*fore(py)*(1-.3*hp),0,0,6.3);x.fill();
+  x.save();x.translate(px,py);x.scale(z*f,-z);x.translate(0,hp*48);x.rotate(s.hop>0?Math.cos(s.hop*3.1416)*.1:0);
+  const hoof=(fx,fy)=>{x.fillStyle=c.hoof;x.beginPath();x.moveTo(fx-3.6,fy+7);x.lineTo(fx+3.4,fy+7);x.lineTo(fx+4.8,fy);x.lineTo(fx-3.8,fy);x.fill()};
+  const leg=(pts,wd,col,o)=>{const a=cy2+o*6.283,fr=pts[0][0]>0?1:-1,sw=mv*Math.sin(a)*13+hp*fr*10,lf=mv*Math.max(0,Math.cos(a))*9+hp*(fr>0?16:7);x.fillStyle=col;limb([[pts[0][0],pts[0][1]+bob],[pts[1][0]+sw*.25,pts[1][1]+bob*.6+lf*.2],[pts[2][0]+sw*.7-lf*.5,pts[2][1]+lf*.9],[pts[3][0]+sw,6+lf]],wd);hoof(pts[3][0]+sw,lf)};
+  const HL=[[-34,72],[-27,47],[-41,27],[-38,6]],FL2=[[27,70],[29,45],[26,25],[27,6]],HW=[22,12,6.6,5.6],FW2=[16,9.5,6,5.6];
+  leg(HL.map(p=>[p[0]+7,p[1]]),HW,c.far,.5);leg(FL2.map(p=>[p[0]+8,p[1]]),FW2,c.far,.75);
+  x.save();x.translate(0,bob-ge*1.5);x.rotate(mv*Math.sin(cy2*2)*.012-ge*.03);
+  x.fillStyle=c.white;x.beginPath();x.ellipse(-48,84,9,13,.2,0,6.3);x.fill();
+  x.save();x.translate(-52,94);x.rotate(s.fl*Math.sin(s.t*18)*.5);x.fillStyle=c.white;leafS(0,0,-5,-22,5);x.fillStyle=c.far;leafS(0,0,-4,-17,1.8);x.restore();
+  x.fillStyle=c.body;x.beginPath();x.moveTo(-50,76);x.bezierCurveTo(-54,104,-18,101,4,99);x.bezierCurveTo(22,98,36,105,45,97);x.bezierCurveTo(55,87,53,67,45,59);x.bezierCurveTo(26,47,-14,51,-36,55);x.bezierCurveTo(-48,57,-50,67,-50,76);x.fill();
+  x.fillStyle=c.belly;x.beginPath();x.moveTo(-38,56);x.bezierCurveTo(-14,51,26,47,45,59);x.bezierCurveTo(26,61,-12,65,-38,56);x.fill();
+  x.fillStyle=c.far;leafS(-44,97,38,100,2.2);
+  x.fillStyle=c.white;for(let i=0;i<9;i++){x.beginPath();x.arc(-38+i*9,90+Math.sin(i*2.1)*2.5,2.1,0,6.3);x.fill();if(i>0&&i<8){x.beginPath();x.arc(-34+i*9,80+Math.cos(i*1.7)*2.5,1.9,0,6.3);x.fill()}}
+  x.restore();
+  leg(HL,HW,c.body,0);leg(FL2,FW2,c.body,.25);
+  x.translate(0,bob-ge*1.5);
+  const L=(a,b)=>[a[0]+(b[0]-a[0])*g,a[1]+(b[1]-a[1])*g],nod=mv*Math.sin(cy2*2+1)*2.5,Hd=L([62,138+nod],[92,20]);
+  x.fillStyle=c.body;const nk=taper([32,80],L([40,108],[58,92]),L([54,124],[92,66]),Hd,32,14);x.fillStyle=c.belly;strip(nk.R,between(nk.R,nk.C,.55),2,14);
+  x.translate(Hd[0],Hd[1]);x.rotate(-.2-g*1.15);
+  for(const k of[6,0]){x.fillStyle=k?c.antlerF:c.antler;limb([[k,8],[k-6,24],[k-4,40],[k+4,56]],[3.6,3.1,2.5,1.1]);limb([[k-5,20],[k+8,31]],[2.4,.9]);limb([[k-5,34],[k-16,45]],[2.3,.9]);limb([[k-1,47],[k-9,60]],[2,.8])}
+  x.save();x.translate(-3,5);x.rotate(s.ear*Math.sin(s.t*20)*.35);x.fillStyle=c.far;leafS(0,0,-19,13,5.5);x.fillStyle=c.ear;leafS(-3,2,-16,11,2.4);x.restore();
+  x.fillStyle=c.body;x.beginPath();x.moveTo(-9,0);x.bezierCurveTo(-9,10.5,6,11.5,14,7.5);x.lineTo(25,3.4);x.bezierCurveTo(28.5,2,28.5,-4.4,25,-5.4);x.lineTo(12,-8.5);x.bezierCurveTo(2,-10.5,-9,-8.5,-9,0);x.fill();
+  x.fillStyle=c.belly;x.beginPath();x.moveTo(12,-8.5);x.lineTo(25,-5.4);x.bezierCurveTo(28,-4.4,28.4,-1.5,27,0);x.bezierCurveTo(22,-3,16,-4,9,-4.5);x.fill();
+  x.fillStyle=c.hoof;x.beginPath();x.ellipse(26.4,-.2,2.6,2.3,0,0,6.3);x.fill();x.beginPath();x.arc(5.4,3,2.2,0,6.3);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(6.1,3.8,.65,0,6.3);x.fill();x.restore()}
+// ── 雨蛙：折起的後腿、有吸盤的指頭、金色眼睛與過眼線；喉囊會鼓 ──
+const FROG={cur:5,from:5,to:5,jt:-1,face:1,cool:4,vis:false,sq:0,px:0,py:0,t:0,air:0,prep:0,vy:0},FLEAF=[1,5,7,9,2];
+function frogUpd(want,dt,pos){const s=FROG;s.t+=dt;if(s.held){s.px=s.hp[0];s.py=s.hp[1];s.air=1;s.vy=0;s.prep=0;s.vis=true;return}if(RM){s.vis=want;s.cur=5;s.jt=-1}s.sq*=1-Math.min(1,dt*6);
+  if(s.jt>=0){s.jt+=dt/.66;if(s.jt>=1){s.jt=-1;const p=s.to<0&&s.from===-2?[s.hp[0],Math.max(s.hp[1]+H*.03,YW+H*.03)]:pos(s.to);s.cur=s.to;s.sq=1;rings.push({x:p[0],y:p[1],m:ppm(p[1])*(s.cur<0?1.8:1.2),a:0});if(s.cur<0)s.vis=false}}
+  else if(want&&!s.vis){s.vis=true;s.from=-1;s.to=5;s.jt=0;const p=pos(-1);rings.push({x:p[0],y:p[1],m:ppm(p[1])*1.5,a:0})}
+  else if(!want&&s.vis&&s.cur>=0){s.from=s.cur;s.to=-1;s.jt=0}
+  else if(s.vis&&s.cur>=0){s.cool-=dt;if(s.cool<=0){s.cool=3.5+Math.random()*5;let n;do{n=FLEAF[Math.random()*FLEAF.length|0]}while(n===s.cur);s.from=s.cur;s.to=n;s.jt=0}}
+  let p;if(s.jt>=0){const a=pos(s.from),b=s.to<0&&s.from===-2?[s.hp[0],Math.max(s.hp[1]+H*.03,YW+H*.03)]:pos(s.to),k=cl((s.jt-.22)/.78);p=[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k-Math.min(H*.36,Math.hypot(b[0]-a[0],b[1]-a[1])*1.4+H*.08)*k*(1-k)];if(Math.abs(b[0]-a[0])>2)s.face=b[0]>a[0]?1:-1;s.air=k>0?1:0;s.prep=k<=0?s.jt/.22:0;s.vy=1-2*k}else{p=pos(s.cur);s.air=0;s.prep=0}
+  s.px=p[0];s.py=p[1]}
+function frog(z,c){const s=FROG,t=s.t;if(!s.vis)return;const q=s.prep+s.sq*.6;x.save();x.translate(s.px,s.py);x.scale(z*s.face*(1+.14*q),-z*(1-.24*q));if(s.air)x.rotate(s.vy*.55);x.lineCap='round';
+  const cro=!s.air&&Math.sin(t*.55)>.35?Math.max(0,Math.sin(t*6)):0,bl=(t%5.3)<.14?.12:1,pad=(px,py,r=1.6)=>{x.beginPath();x.arc(px,py,r,0,6.3);x.fill()};
+  // 後腿：坐著時大腿朝前、小腿折回、腳掌貼地往前伸；跳起時三節伸直
+  if(s.air){x.fillStyle=c.frogD;limb([[-18,10],[-36,7],[-54,1],[-66,-3]],[10,7,4.6,3]);for(const k of[-1,0,1]){leafS(-66,-3,-76,-5+k*4,1.2);pad(-76,-5+k*4,1.4)}}
+  else{x.fillStyle=c.frogD;limb([[-3,14],[-20,4.5]],[8,5.6])}
+  // 鳴囊在下巴後方
+  if(cro>0){x.fillStyle=c.frogB;x.globalAlpha=.92;x.beginPath();x.arc(26,7-cro*2,3+cro*5.5,0,6.3);x.fill();x.globalAlpha=1}
+  // 身體：背部拱起，頭往前收成圓鈍的吻端
+  x.fillStyle=c.frog;x.beginPath();x.moveTo(-26,6);x.bezierCurveTo(-30,20,-18,31,-4,32);x.bezierCurveTo(6,33,18,32,28,26);x.bezierCurveTo(34,22,37,19,36,16);x.bezierCurveTo(35,12,30,9,24,7);x.bezierCurveTo(14,4,-8,2,-18,3);x.bezierCurveTo(-24,3,-26,4,-26,6);x.fill();
+  x.fillStyle=c.frogL;leafS(-19,23,6,31,2.6,2.2);
+  // 下顎與腹部的淺色；上緣就是嘴線，從吻端延伸到眼睛後下方
+  x.fillStyle=c.frogB;x.beginPath();x.moveTo(36,16);x.bezierCurveTo(28,14.5,18,13.5,9,13);x.bezierCurveTo(3,9,-8,5.5,-18,3);x.bezierCurveTo(-8,2,14,4,24,7);x.bezierCurveTo(30,9,35,12,36,16);x.fill();
+  x.strokeStyle=c.stripe;x.lineWidth=.9;x.beginPath();x.moveTo(36,16);x.bezierCurveTo(28,14.5,18,13.5,9,13.2);x.stroke();
+  if(!s.air){x.fillStyle=c.frog;limb([[-20,3.6],[-3,1.8]],[5,3.6]);x.fillStyle=c.frogL;for(const k of[0,1,2]){leafS(-3,1.8,7-k*1.5,.4+k*1.5,1.1);pad(7-k*1.5,.4+k*1.5,1.5)}
+    x.fillStyle=c.frogD;limb([[-21,7.6],[-2,13.6]],[14.5,11.5]);x.fillStyle=c.frog;limb([[-21,9.4],[-3,15.4]],[13,10]);x.fillStyle=c.frogL;leafS(-18,13.5,-5,17.5,1.6,1.2)}
+  // 前腿：肩、肘、腕，指端有吸盤
+  x.fillStyle=c.frog;if(s.air)limb([[15,10],[25,8],[33,3]],[6,4.2,3.2]);else{x.fillStyle=c.frogD;limb([[14.2,10],[10.6,4.2],[16.4,1.2]],[6.6,5,3.8]);x.fillStyle=c.frog;limb([[15,10.4],[11.6,4.8],[17,1.8]],[5.4,4,3.2])}
+  x.fillStyle=c.frogL;if(s.air){for(const k of[-1,0,1]){leafS(33,3,39,2+k*2.4,1);pad(39,2+k*2.4,1.4)}}else for(const [fx,fy] of[[23,.8],[21.5,2.8],[20,-.2]]){leafS(17,1.6,fx,fy,1);pad(fx,fy,1.5)}
+  // 過眼線、鼓膜、鼻孔、眼睛
+  x.fillStyle=c.stripe;leafS(33,21,1,24,1.9);x.fillStyle=c.frogD;pad(5.5,23.2,2.5);x.fillStyle=c.frog;pad(5.5,23.2,1.3);x.fillStyle=c.stripe;pad(33.2,20.4,.7);
+  x.fillStyle=c.frog;pad(17,31,6.6);x.fillStyle='#dba63f';pad(18,31.6,4.3);x.fillStyle='#161b17';x.beginPath();x.ellipse(18.4,31.6,3,1.6*bl,0,0,6.3);x.fill();x.fillStyle='#fff';pad(19.7,33,.9);x.restore()}
+// ── 蜻蜓：複眼、胸、分節的腹，四片有翅脈與翅痣的翅 ──
+function dragonfly(px,py,z,d,t,c){x.save();x.translate(px,py);x.scale(z*d,z);x.rotate(-.1);const fl=Math.sin(t*52),wa=.42+.1*Math.sin(t*46);
+  for(const k of[-1,1])for(const [ox,ang,len] of[[3,1.22,24],[-1,1.8,21]]){const a=k*(ang+fl*.12),sy=k<0?1:.7,tx=ox+Math.cos(a)*len,ty=Math.sin(a)*len*sy;x.globalAlpha=wa;x.fillStyle=c.wing;leafS(ox,0,tx,ty,3.8);x.globalAlpha=wa+.3;x.strokeStyle=c.vein;x.lineWidth=.5;x.beginPath();x.moveTo(ox,0);x.lineTo(tx,ty);x.stroke();x.fillStyle=c.dark;x.beginPath();x.arc(ox+Math.cos(a)*len*.85,Math.sin(a)*len*.85*sy,1.1,0,6.3);x.fill()}
+  x.globalAlpha=1;x.fillStyle=c.body;limb([[-3,0],[-15,1],[-32,2.6]],[3.4,2.7,1.5]);x.strokeStyle=c.dark;x.lineWidth=.7;x.beginPath();for(let i=1;i<6;i++){const X=-5-i*4.6;x.moveTo(X,-1.3+i*.3);x.lineTo(X,2.2+i*.2)}x.stroke();
+  x.fillStyle=c.thor;x.beginPath();x.ellipse(1.5,0,5.4,3.7,0,0,6.3);x.fill();x.fillStyle=c.body;x.beginPath();x.arc(7.6,-.2,2.9,0,6.3);x.fill();x.fillStyle=c.dark;x.beginPath();x.arc(8.7,-1.3,2,0,6.3);x.arc(8.3,1.1,1.6,0,6.3);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(9.2,-1.8,.5,0,6.3);x.fill();x.restore()}
+// ── 家燕：藍黑的背、乳白的腹、鏽紅的喉、長長的叉尾 ──
+function swallow(px,py,ang,z,fl,c,fy){x.save();x.translate(px,py);x.rotate(ang);x.scale(z,-z*fy);
+  x.fillStyle=c.navy;leafS(-8,0,-36,6,1.6);leafS(-8,0,-36,-4,1.6);x.fillStyle=c.navyD;leafS(2,2,-12,4+20*fl,5.5,3);
+  x.fillStyle=c.navy;leafS(-13,0,13,0,5.6);x.fillStyle=c.cream;leafS(-11,-1.2,11,-1.2,1.6,-3.2);
+  x.fillStyle=c.navy;x.beginPath();x.arc(11.5,.6,4.7,0,6.3);x.fill();x.fillStyle=c.rust;x.beginPath();x.arc(13,-1.4,2.7,0,6.3);x.fill();x.fillStyle='#1a1c20';leafS(15.5,.4,20.5,0,1);
+  x.fillStyle=c.navy;leafS(3,1,-18,1+27*fl,6,3.5);x.restore()}
+const SW=Array.from({length:4},()=>({on:false,wait:Math.random()*3}));
+function swUpd(s,dt,want){if(!s.on){s.wait-=dt;if(s.wait<=0&&want){s.on=true;s.dir=Math.random()<.5?1:-1;s.gy=HOR+H*(.04+Math.random()*.27);s.h=.45+Math.random()*1.5;s.x=s.dir>0?-90:W+90;s.v=4.5+Math.random()*3;s.ph=Math.random()*6;s.vz=(Math.random()-.5)*.02;s.tt=0;s.py=null}return}
+  s.tt+=dt;s.x+=s.dir*s.v*ppm(s.gy)*dt;s.gy=cl(s.gy+s.vz*H*dt,HOR+H*.03,HOR+H*.34);if(s.x<-130||s.x>W+130){s.on=false;s.wait=1+Math.random()*4}}
+function lpos(i){if(i===-2)return FROG.hp;if(i<0)return[W*.44,H*.9];const q=LOTUS[i],m=ppm(H*q[1]);return[W*q[0]+q[2]*m*.1,H*q[1]-q[2]*m*.02]}
+let DRAG=null,downAt=null;
+const EG=[mkW({fx:.63,fy:.78,real:.98,range:45,wade:1,zone:[.765,.89]}),mkW({fx:.36,fy:.6,real:.85,range:90,dir:-1,wade:1,zone:[.56,.655]})];
+const CR=[mkW({fx:.55,fy:.785,real:1.45,range:16,zone:[.75,.89]}),mkW({fx:.8,fy:.75,real:1.4,range:16,dir:-1,zone:[.75,.89]})];
+const LEAFK=[[0,[178,206,104]],[.3,[104,176,88]],[.6,[44,122,76]],[.75,[226,184,62]],[.9,[218,120,48]],[1,[170,70,46]]];
+function leafCol(v){for(let i=1;i<LEAFK.length;i++)if(v<=LEAFK[i][0])return mix(LEAFK[i-1][1],LEAFK[i][1],(v-LEAFK[i-1][0])/(LEAFK[i][0]-LEAFK[i-1][0]));return LEAFK[5][1]}
+// ── 樹：枝幹有粗細起伏、樹皮的裂紋與向光一側斷續的亮斑；葉子一片片長出來，密了自然成叢；花有大小、朝向與花苞 ──
+function flower3(cx,cy,r,rot,tilt,op,o){x.save();x.translate(cx,cy);x.rotate(rot);
+  if(op<.45){x.fillStyle=o.calyx;x.beginPath();x.ellipse(0,0,r*.3,r*.24,0,0,6.3);x.fill();x.fillStyle=o.petD;leafS(0,0,0,r*(.5+op),r*(.22+op*.2));x.restore();return}
+  const q=(op-.45)/.55*.5+.5;
+  if(tilt<.45){x.fillStyle=o.calyx;x.beginPath();x.ellipse(0,-r*.05,r*.26,r*.2,0,0,6.3);x.fill();for(const [a,c] of[[-.85,o.petD],[.85,o.petD],[-.3,o.pet],[.35,o.petL]]){x.fillStyle=c;leafS(0,0,Math.sin(a)*r*1.1*q,Math.cos(a)*r*1.1*q,r*.32)}x.restore();return}
+  x.scale(q,q*tilt);for(let i=0;i<5;i++){const a=i*1.2566;x.fillStyle=i%2?o.pet:o.petL;x.beginPath();x.ellipse(Math.cos(a)*r*.56,Math.sin(a)*r*.56,r*.54,r*.4,a,0,6.3);x.fill()}
+  const oy=r*(1-tilt)*.35;x.fillStyle=o.petC;x.beginPath();x.arc(0,oy,r*.26,0,6.3);x.fill();x.fillStyle=o.stam;for(let i=0;i<5;i++){const a=i*1.2566+.6;x.beginPath();x.arc(Math.cos(a)*r*.2,Math.sin(a)*r*.2+oy,r*.06,0,6.3);x.fill()}x.restore()}
+function tree(o,t,spawn){
+  for(const b of TREE.B){x.fillStyle=o.bark;limb(b.P,b.Wd)}
+  for(const b of TREE.B){if(b.d<2){x.fillStyle=o.barkS;limb(b.P.map((p,i)=>[p[0]-b.Wd[i]*.3,p[1]-b.Wd[i]*.06]),b.Wd.map((w,i)=>w*(.22+.16*hash(i,b.d+3))))}
+    for(const k of b.mk){const p=b.P[k.i],q=b.P[k.i+1],w=b.Wd[k.i],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1,ox=p[0]+dy/l*w*k.o*.8,oy=p[1]-dx/l*w*k.o*.8,ll=w*(.6+k.l*1.2);x.fillStyle=k.lt?o.barkL:o.barkD;leafS(ox,oy,ox+dx/l*ll,oy+dy/l*ll,w*(k.lt?.1:.055))}
+    if(b.kn>0){const p=b.P[b.kn],w=b.Wd[b.kn];x.fillStyle=o.barkD;x.beginPath();x.ellipse(p[0]-w*.1,p[1],w*.2,w*.3,0,0,6.3);x.fill();x.fillStyle=o.barkS;x.beginPath();x.ellipse(p[0]-w*.1,p[1],w*.1,w*.17,0,0,6.3);x.fill()}}
+  if(o.snow>.03){x.fillStyle=o.snowC;for(const b of TREE.B){if(b.d<1||b.d>3)continue;limb(b.P.map((p,i)=>[p[0],p[1]+b.Wd[i]*(.3+.25*o.snow)]),b.Wd.map((w,i)=>w*o.snow*(.5+.5*hash(i,b.d))))}}
+  const u=o.u,spring=u<12;
+  for(const l of TREE.LV){const on=spring||u<l.fu,sc=spring?cl((o.leaf*1.3-l.th)/.3):1;if(spawn&&l.on&&!on&&u>=12)spawn(l.x,l.y,'leaf');l.on=on;if(!on||sc<=.02)continue;
+    const lx=l.x+Math.sin(t*.9+l.ns)*o.sway+Math.sin(t*2.3+l.x*9)*o.sway*.4,ln=l.ln*sc;x.fillStyle=o.pal[l.v][l.tn<-.15?0:l.tn<.15?1:l.tn<.5?2:3];leafS(lx,l.y,lx+Math.cos(l.da)*ln,l.y+Math.sin(l.da)*ln-ln*.3,ln*.34)}
+  for(const f of TREE.FW){let on,op;if(u>=20.5||u<3){on=f.th<o.blos;op=cl((o.blos-f.th)/.14)}else{on=u<f.du;op=1}
+    if(spawn&&f.on&&!on&&u>=3&&u<6)for(let k=0;k<3;k++)spawn(f.x,f.y,'petal');f.on=on;if(!on)continue;flower3(f.x+Math.sin(t*.9+f.ns)*o.sway,f.y,f.r,f.rot,f.tilt,op,o)}}
+// ── 草叢、荷、蘆葦、稻 ──
+function tuft(px,py,h,sd,c1,c2,bend){for(let k=0;k<6;k++){const a=(k-2.5)*.22+(hash(k,sd)-.5)*.2,hh=h*(.55+hash(k,sd+3)*.45);x.fillStyle=k%2?c1:c2;leafS(px+(k-2.5)*h*.05,py,px+Math.sin(a)*hh+bend*hh,py-Math.cos(a)*hh,h*.035,h*.02*(a>0?1:-1))}}
+function lotusLeaf(px,py,R,lift,rot,c,curl){const f=fore(py)*(lift?1.25:1),ry=R*f,cy=py-lift;
+  if(lift){x.strokeStyle=c.stem;x.lineWidth=R*.055;x.lineCap='round';x.beginPath();x.moveTo(px,py);x.quadraticCurveTo(px+R*.12,py-lift*.5,px,cy);x.stroke();x.fillStyle=c.under;x.beginPath();x.ellipse(px,cy+ry*.28,R*.98,ry*1.05,0,0,6.3);x.fill()}
+  else{x.fillStyle=c.shadow;x.beginPath();x.ellipse(px+R*.04,cy+ry*.16,R,ry,0,0,6.3);x.fill()}
+  x.fillStyle=c.leaf;x.beginPath();x.moveTo(px,cy);x.ellipse(px,cy,R,ry,0,rot+.16,rot+6.12);x.closePath();x.fill();
+  x.fillStyle=c.light;x.beginPath();x.moveTo(px,cy);x.ellipse(px,cy,R*.97,ry*.97,0,rot+3.3,rot+5.6);x.closePath();x.fill();
+  if(curl>.02){x.fillStyle=c.curl;x.beginPath();x.ellipse(px,cy-ry*.55,R*.8*curl,ry*.5*curl,0,3.14,6.283);x.fill()}
+  x.strokeStyle=c.vein;x.lineWidth=Math.max(.8,R*.016);x.beginPath();for(let k=0;k<8;k++){const a=rot+.55+k*.72;x.moveTo(px,cy);x.lineTo(px+Math.cos(a)*R*.9,cy+Math.sin(a)*ry*.9)}x.stroke();
+  x.fillStyle=c.vein;x.beginPath();x.ellipse(px,cy,R*.06,ry*.06,0,0,6.3);x.fill()}
+const H1=[.2],H3=[-.9,.2,1],B7=[-1.7,-1.1,-.5,0,.5,1.1,1.7],B5=[-1.4,-.7,0,.7,1.4],B3=[-1,0,1];let last=0,clock=0,birdT=3,curTerm=-1,TCN=0,TCU=-9;const LFS=[];
+function spawnFall(sx,sy,type,c){if(falls.length>110)return;falls.push({x:sx,y:sy,gy:type==='lpetal'?sy+H*(.07+Math.random()*.07):YF-H*.01+Math.random()*H*.17,ph:Math.random()*6,c,type,life:0,st:0})}
+function frame(ms){
+  const dt=RM?0:Math.min(.05,(ms-last)/1000||.016);last=ms;clock+=dt;
+  if(uT!==null){const d=uT-S.u;if(Math.abs(d)<.01||RM){S.u=uT;uT=null}else S.u+=Math.sign(d)*Math.min(Math.abs(d),dt*Math.max(1.2,Math.abs(d)*1.6));$('year').value=S.u}
+  else if(S.auto&&!RM){S.u=(S.u+dt/6)%24;$('year').value=S.u}
+  const u=((S.u%24)+24)%24,P=scene(u),t=clock,night=cl((.32-lum(P.top))/.2),wind=.2+.15*Math.sin(t*.1);
+  term(Math.round(u)%24);
+  const sunK=(1-night)*(1-.55*P.fog)*(1-.7*P.rain)*(1-.5*P.snow),dr=dry(u),cov=P.cover;
+  const lit=(c,k=.12)=>mix(mix(c,P.hor,k),P.dark,night*.5),L=(c,k)=>css(lit(c,k));
+  const snowC=mix([248,250,252],P.top,.14+.5*night);
+  document.documentElement.style.setProperty('--top',lum(P.top)>.5?'#1c2a2f':'#eef2ee');
+  // 1 天空、星、日月
+  let g=x.createLinearGradient(0,0,0,HOR);g.addColorStop(0,css(P.top));g.addColorStop(1,css(P.hor));x.fillStyle=g;x.fillRect(0,0,W,HOR+2);x.globalAlpha=1;
+  if(night>0)for(const s of stars){x.globalAlpha=night*(.35+.5*Math.sin(t*1.3+s.ph)**2);x.fillStyle='#fff';x.fillRect(s.x,s.y,s.r,s.r)}x.globalAlpha=1;
+  const sx=W*(.57+.1*Math.sin(u/24*6.283)),sy=HOR-H*(.05+.36*P.sunY),sr=H*.04;
+  g=x.createRadialGradient(sx,sy,0,sx,sy,sr*5);g.addColorStop(0,css(P.sun,.5));g.addColorStop(1,css(P.sun,0));x.fillStyle=g;x.fillRect(sx-sr*5,sy-sr*5,sr*10,sr*10);
+  x.fillStyle=css(P.sun);x.beginPath();x.arc(sx,sy,sr,0,6.3);x.fill();
+  // 2 山
+  const tint=mix(mix(P.dark,[46,108,72],P.veg*.45),[172,84,44],P.aut*.42),step=Math.max(4,W/260),pts=[];
+  LAY.forEach((Ly,i)=>{const d=i/(LAY.length-1),col=mix(P.hor,tint,.16+.84*Math.pow(d,1.15)),py=[],path=new Path2D();
+    path.moveTo(0,HOR+2);for(let px=0;px<=W+step;px+=step){const y=ridge(Ly,px);py.push(y);path.lineTo(px,y)}path.lineTo(W,HOR+2);x.fillStyle=css(col);x.fill(path);pts.push({py,col});
+    if(cov>.02){x.fillStyle=css(mix(col,snowC,.3+.55*d),.95);x.beginPath();x.moveTo(0,py[0]);py.forEach((y,k)=>x.lineTo(k*step,y));for(let k=py.length-1;k>=0;k--){const y=py[k],f=cl(cov*1.3*(.4+1.2*n1(k*step/H*16,Ly.s+5))+(cov-.72)*2.2);x.lineTo(k*step,Math.min(HOR+2,y+(HOR-y)*f))}x.fill()}
+    const top=Ly.b*H-Ly.a*H*.25,fa=(.2+.3*P.fog)-.05*i;g=x.createLinearGradient(0,top,0,HOR);g.addColorStop(0,css(P.fogc,0));g.addColorStop(1,css(P.fogc,fa));x.fillStyle=g;x.fillRect(0,top,W,HOR-top);
+    if(i===2)for(const p of puffs){const px=((p.x+t*W*.5*p.v)%(W*1.4)+W*1.4)%(W*1.4)-W*.2;g=x.createRadialGradient(px,p.y,0,px,p.y,p.r);g.addColorStop(0,css(P.fogc,.15+.3*P.fog));g.addColorStop(1,css(P.fogc,0));x.fillStyle=g;x.fillRect(px-p.r,p.y-p.r*.45,p.r*2,p.r*.9)}});
+  // 3 雁群
+  const south=pres(u,13.6,17.4),north=pres(u,.4,1.9),geese=Math.max(south,north);
+  if(!RM){birdT-=dt;if(birdT<=0&&geese>.3){birdT=7+Math.random()*8;const y=HOR*(.22+Math.random()*.3),n=5+(Math.random()*5|0),dir=south>north?1:-1,x0=dir>0?-40*D:W+40*D;for(let i=0;i<n;i++){const k=Math.ceil(i/2)*(i%2?1:-1);birds.push({x:x0-dir*Math.abs(k)*24*D,y:y+k*11*D,v:dir*(40+Math.random()*3)*D,ph:Math.random()*6})}}}
+  x.strokeStyle=css(mix(P.dark,P.hor,.2),.85);x.lineWidth=1.7*D;x.lineCap='round';
+  birds=birds.filter(b=>b.x>-200*D&&b.x<W+200*D);for(const b of birds){b.x+=b.v*dt;const fl=Math.sin(t*6+b.ph)*4*D,w=9*D;x.beginPath();x.moveTo(b.x-w,b.y-fl);x.quadraticCurveTo(b.x-w*.4,b.y-2*D,b.x,b.y);x.quadraticCurveTo(b.x+w*.4,b.y-2*D,b.x+w,b.y-fl);x.stroke()}
+  // 4 水田的底：水、山的倒影、冰、雪
+  const wTop=mix(P.hor,P.top,.22),wBot=mix(P.dark,P.top,.5),sTop=mix(P.hor,[150,126,98],.5),sBot=mix(P.dark,[112,88,62],.55);
+  const fTop=mix(sTop,wTop,P.water),fBot=mix(sBot,mix(wTop,wBot,.5),P.water),wet=P.water*(1-P.ice*.7)*(1-cl(cov*1.3)),yS=HOR+H*.012;
+  g=x.createLinearGradient(0,HOR,0,YB);g.addColorStop(0,css(fTop));g.addColorStop(1,css(fBot));x.fillStyle=g;x.fillRect(0,HOR,W,YB-HOR+H*.02);
+  x.save();x.beginPath();x.rect(0,HOR,W,YB-HOR+H*.01);x.clip();
+  pts.forEach((Ly,i)=>{x.fillStyle=css(Ly.col,(.22+.08*i)*wet);x.beginPath();x.moveTo(0,HOR);Ly.py.forEach((y,k)=>{const yr=yS+(HOR-y)*.8;x.lineTo(k*step+Math.sin(t*.9+yr*.02+k*.35)*1.6*D,yr)});x.lineTo(W,HOR);x.fill()});
+  g=x.createLinearGradient(0,HOR,0,YB);g.addColorStop(0,css(P.sun,.1*wet));g.addColorStop(1,css(P.sun,0));x.fillStyle=g;x.beginPath();x.moveTo(sx-sr,HOR);x.lineTo(sx+sr,HOR);x.lineTo(sx+sr*2.6,YB);x.lineTo(sx-sr*2.6,YB);x.fill();
+  if(P.ice>.01){x.fillStyle=css(mix(P.hor,[226,238,248],.55),P.ice*.65);x.fillRect(0,HOR,W,YB-HOR+H*.01)}
+  const snowDraw=(list,full,y0,y1)=>{if(cov<=.01)return;if(full>0){x.fillStyle=css(mix(snowC,P.hor,.2),full);x.fillRect(0,y0,W,y1-y0)}if(full<1)for(const p of list){const k=cl((cov*1.5-p.th*.75)/.45,0,1.25);if(k<=.02)continue;x.fillStyle=css(mix(snowC,P.hor,.15),.95);blob(p.x,p.y,p.r*k,p.th*99,fore(p.y)*1.5)}};
+  const full=cl((cov-.62)/.3);
+  // 稻的生長階段：雨水後由左往右插秧，白露後由左往右收割，其餘時間留稻茬
+  const harv=u>=14.2,spring0=u<1.5,stubA=spring0?cl(1-(u-.3)/1):1,gU=k=>14.2+k/16*.6;
+  const hM=.13+.82*P.cropH,carpet=cl((P.cropH-.22)/.45),cropRGB=lit(mix([72,146,80],[206,162,64],P.gold),.1),strawRGB=lit([198,170,104],.12);
+  if(carpet>.01&&!spring0){g=x.createLinearGradient(0,HOR,0,YB);g.addColorStop(0,css(mix(cropRGB,P.hor,.45),carpet));g.addColorStop(1,css(mix(cropRGB,P.dark,.12),carpet));x.fillStyle=g;
+    if(!harv)x.fillRect(0,yS,W,YB-yS+H*.01);else for(let k=0;k<16;k++){const a=1-cl((u-gU(k)-.02)/.09);if(a<=0)continue;x.globalAlpha=a;x.fillRect(k/16*W,yS,W/16+1,YB-yS+H*.01)}x.globalAlpha=1}
+  snowDraw(snowA,full,yS,YB+H*.01);
+  // 遠處的田：一行行收向地平線上的同一點
+  {const rowK=spring0?.5*stubA:harv?.55:cl((u-1.7)/.6),rowC=spring0?strawRGB:harv?mix(cropRGB,strawRGB,cl((u-14.2)/.7)):cropRGB;x.lineWidth=Math.max(.8,D*.9);x.strokeStyle=css(mix(rowC,P.hor,.4),rowK*(1-sm(cl((cov-.2)/.55)))*.8);x.beginPath();for(const r of farRows){x.moveTo(r[0],r[1]);x.lineTo(r[2],r[3])}x.stroke()}
+  x.restore();
+  // 遠岸與一排遠樹
+  const lcol=leafCol(P.lcol),farG=mix(mix(lit(lcol,.1),snowC,cl(cov*1.2)),P.hor,.6),farBank=mix(mix(tint,snowC,cl(cov*1.2)),P.hor,.3),mF=ppm(yS);
+  const hedge=(dir,al)=>{x.fillStyle=css(farG,al);x.beginPath();x.moveTo(0,yS);for(let px=0;px<=W+8;px+=Math.max(3,W/400))x.lineTo(px,yS-dir*mF*(1.6+3.6*fbm(px/H*10,77)+1.2*n1(px/H*40,78))*(dir>0?1:.8));x.lineTo(W,yS);x.fill()};
+  const fol=cl(P.leaf*1.6+cov*.8);x.strokeStyle=css(mix(P.dark,P.hor,.5),.8);x.lineWidth=Math.max(.7,mF*.12);x.beginPath();for(const tr of trees){const hh=tr.h*mF;for(const a of[-.4,0,.35]){x.moveTo(tr.x,yS);x.lineTo(tr.x+Math.sin(a)*hh*.5,yS-hh*(.9-Math.abs(a)*.5))}}x.stroke();
+  if(fol>.05){hedge(1,fol);x.fillStyle=css(mix(farG,P.dark,.12),fol);for(const tr of trees)if(tr.k){const hh=tr.h*mF*1.5;leafS(tr.x,yS-hh*.1,tr.x,yS-hh,hh*.13)}}
+  if(wet>.1&&fol>.05)hedge(-1,.22*wet*fol);
+  x.fillStyle=css(farBank);x.fillRect(0,HOR-H*.003,W,H*.016);
+  g=x.createLinearGradient(0,HOR-H*.05,0,HOR+H*.05);g.addColorStop(0,css(P.fogc,0));g.addColorStop(.5,css(P.fogc,.25+.4*P.fog));g.addColorStop(1,css(P.fogc,0));x.fillStyle=g;x.fillRect(0,HOR-H*.05,W,H*.1);
+  // 5 稻株與田裡的東西，由遠到近一起畫，近的蓋住遠的
+  const aE=pres(u,.9,7.6),aC=pres(u,18.6,24.6),aD=pres(u,13.4,18.5);
+  const ec={body:L([253,252,247],.06),shade:L([216,226,234],.08),deep:L([198,210,222],.08),wing:L([238,242,243],.08),neck:L([253,252,247],.06),neckShade:L([220,229,236],.08),head:L([253,252,247],.06),leg:L([30,34,38],0),legFar:L([58,64,70],.1),foot:L([226,196,70],.05),bill:L([34,36,40],0),billL:L([70,72,76],.04),lore:L([196,210,96],.05),iris:'#e9c84a',ring:css([255,255,255],.5),ground:css(P.dark,.14),plume:1};
+  const cc2={body:L([249,249,246],.06),shade:L([212,220,230],.08),wing:L([234,238,242],.08),neck:L([34,38,44],.03),neckShade:L([22,25,30],.03),nape:L([248,248,244],.06),head:L([34,38,44],.03),cheek:L([246,246,242],.06),bustle:L([28,32,38],.03),bustleL:L([78,86,98],.05),leg:L([52,54,60],0),legFar:L([84,88,96],.08),foot:L([52,54,60],0),bill:L([176,170,112],.05),billL:L([214,208,150],.05),crown:L([214,54,44],.03),iris:'#c9a23a',ground:css(P.dark,.16)};
+  deerUpd(u,dt);const dc={body:L([190,128,76],.08),far:L([146,94,58],.08),belly:L([238,216,180],.08),white:L([252,248,240],.06),ear:L([232,190,170],.06),hoof:L([52,40,36],0),antler:L([118,86,62],.04),antlerF:L([150,118,92],.1),ground:css(P.dark,.16)};
+  if(!RM){EG.forEach(s=>{s.pr=aE;aE>0&&updW(s,dt)});CR.forEach(s=>{s.pr=aC;aC>0&&updW(s,dt)});}
+  const zW=s=>ppm(H*s.fy)*s.real/215,acts=[];
+  {const s=EG[1],py=H*s.fy;acts.push({y:py,f:()=>{wader(ec,s,W*s.fx,py,zW(s),wet,true);wader(ec,s,W*s.fx,py,zW(s),1,false)}})}
+  acts.sort((a,b)=>a.y-b.y);let ai=0;
+  const nZ=plants.length?plants[0].n:1,cols=[],scols=[],gcols=[];for(let i=0;i<nZ;i++){const k=.5+.5*i/nZ,c=mix(mix(P.hor,fTop,.5),cropRGB,k),sc=mix(mix(P.hor,fTop,.5),strawRGB,k);cols.push([0,.2,.36].map(d=>css(mix(c,P.dark,d*sunK))));scols.push(css(sc));gcols.push(css(mix(lit([236,200,96],.05),P.hor,(1-k)*.5)))}
+  const sway=wind*.12,five=P.cropH>.3,seven=P.cropH>.6,heads=P.gold>.35&&P.cropH>.5;x.lineCap='round';
+  // 同一排的稻株合併成幾筆一次畫完；正在倒下的才單獨畫
+  const sn2=1-sm(cl((cov-.2)/.55)),headA=cl((P.gold-.35)*2.5);let row=-1,pp=null,hp=null,sp=null,lw=1,rm=1,band=false,bp=null,bst=false,lx=0,ly=0,bA=0,ry=0;
+  const flush=()=>{if(!pp)return;if(band&&bst){x.fillStyle=cols[row][0];x.fill(bp)}else if(bA>0){x.globalAlpha=bA;x.fillStyle=cols[row][0];x.fillRect(-20,ry-rm*hM*.5,W+40,rm*hM*.5+2);x.globalAlpha=1}x.globalAlpha=stubA*sn2;x.strokeStyle=scols[row];x.lineWidth=Math.max(1,rm*.022);x.stroke(sp);x.globalAlpha=1;for(let k=0;k<3;k++){x.fillStyle=cols[row][k];x.fill(pp[k])}if(heads){x.fillStyle=gcols[row];x.globalAlpha=headA;x.fill(hp);x.globalAlpha=1}pp=null};
+  for(const q of plants){if(q.zi!==row){flush();while(ai<acts.length&&acts[ai].y<q.y)acts[ai++].f();row=q.zi;rm=q.m;pp=[new Path2D(),new Path2D(),new Path2D()];hp=new Path2D();sp=new Path2D();lw=Math.max(1,q.m*(.016+.012*P.cropH));bA=!harv&&q.zi<nZ-4?sm(cl((P.cropH-.3)/.3)):0;band=bA>=1;ry=q.y;bp=new Path2D();bst=false}
+    let f=0;if(spring0)f=1;else if(harv)f=cl((u-(gU(Math.floor(cl(q.x/W,0,.999)*16))+.03-q.zi/nZ*.03+hash(q.sd,9)*.02))/.07);
+    if(f>.3&&stubA>.02&&sn2>.02){const h=q.m*.11*q.v;for(const k of[-1,0,1,2]){sp.moveTo(q.x+k*q.m*.03,q.y);sp.lineTo(q.x+k*q.m*.045,q.y-h*(.7+.3*hash(k,q.sd)))}}
+    if(f>=1)continue;const e=harv?1:cl((u-1.5-hash(q.sd,10)*.6)/.4);if(e<=.01)continue;
+    const h=q.m*hM*q.v*e,bend=(sway+Math.sin(t*1.3+q.ph)*.035)*(.4+P.cropH),v=sunK>.15?(((TCN+q.zi)&7)===0||q.sv===undefined?(q.sv=fbm(q.x/H*.9+q.y/H*3+t*.025,91)):q.sv):0,th=f*f*1.45;if(band){if(!bst){bp.rect(-20,ry-rm*hM*.5,W+40,rm*hM*.5+2);bst=true}const y0=q.y-h*.42,bw2=Math.max(.9,q.m*.03);for(const k of q.zi<nZ*.55?B3:B5){const a=Math.abs(k),tx=q.x+(k*.26+bend)*h,ty=q.y-h*(1-.1*a*a);bp.moveTo(q.x+k*h*.07-bw2,y0);bp.lineTo(tx,ty);bp.lineTo(q.x+k*h*.07+bw2,y0)}if(heads)for(const k of q.zi<nZ*.55?H1:H3){const X0=q.x+(k*.2+bend)*h,Y0=q.y-h*.96,hw2=Math.max(.9,q.m*.02);hp.moveTo(X0-hw2,Y0);hp.lineTo(X0+k*h*.2,Y0+h*.14);hp.lineTo(X0+hw2,Y0-hw2)}continue}const ca=Math.cos(th),sa=Math.sin(th),by0=q.y-(f>0?q.m*.1:0),lone=f>0,path=lone?new Path2D():pp[v>.56?2:v>.49?1:0],hpath=lone?new Path2D():hp,bw=Math.max(.9,q.m*(.014+.016*P.cropH)),hw=Math.max(.9,q.m*.02);
+    for(const k of (seven&&q.zi>nZ*.45)?B7:five?B5:B3){const a=Math.abs(k),cx=k*h*.1,cy=-h*.62,tx=(k*.24+bend)*h,ty=-h*(1-.1*a*a);path.moveTo(q.x-bw,by0);path.quadraticCurveTo(q.x+cx*ca-cy*sa,by0+cx*sa+cy*ca,q.x+tx*ca-ty*sa,by0+tx*sa+ty*ca);path.lineTo(q.x+bw,by0)}
+    if(heads)for(const k of[-.9,.2,1]){const ax=(k*.2+bend)*h,ay=-h*.96,bx2=ax+k*h*.1,by2=ay-h*.06,cx=ax+k*h*.2,cy=ay+h*.14;const X0=q.x+ax*ca-ay*sa,Y0=by0+ax*sa+ay*ca,X1=q.x+cx*ca-cy*sa,Y1=by0+cx*sa+cy*ca;hpath.moveTo(X0-hw,Y0);hpath.lineTo(X1,Y1);hpath.lineTo(X0+hw,Y0-hw)}
+    if(lone){const al=f>.75?(1-f)*4:1;x.globalAlpha=al;x.fillStyle=cols[q.zi][0];x.fill(path);if(heads){x.fillStyle=gcols[q.zi];x.globalAlpha=al*headA;x.fill(hpath)}x.globalAlpha=1}}
+  flush();
+  while(ai<acts.length)acts[ai++].f();
+  // 6 池塘的水面（在田埂前方，與水田分開）：天色、田埂與樹的倒影、冰、雪
+  const pTop=mix(P.hor,P.top,.4),pBot=mix(P.top,P.dark,.4),wetP=(1-P.ice*.8)*(1-cl(cov*1.3)),grassRGB=lit(mix([86,150,78],[196,170,104],dr),.1),bundRGB=mix(mix(lit([138,116,86],.12),grassRGB,.6*(1-dr*.5)),snowC,cl(cov*1.25));
+  g=x.createLinearGradient(0,YF,0,H);g.addColorStop(0,css(pTop));g.addColorStop(1,css(pBot));x.fillStyle=g;x.fillRect(0,YF,W,H-YF);
+  if(carpet>.01&&wetP>.05){g=x.createLinearGradient(0,YW,0,YW+H*.1);g.addColorStop(0,css(cropRGB,.3*carpet*wetP));g.addColorStop(1,css(cropRGB,0));x.fillStyle=g;x.globalAlpha=harv?1-cl((u-14.2)/.7):1;x.fillRect(0,YW,W,H*.1);x.globalAlpha=1}
+  g=x.createLinearGradient(0,YW,0,YW+H*.045);g.addColorStop(0,css(mix(bundRGB,P.dark,.45),.6*wetP+.15));g.addColorStop(1,css(mix(bundRGB,P.dark,.45),0));x.fillStyle=g;x.fillRect(0,YW,W,H*.045);
+  const bx=W*.15,by=(YB+YF)/2,mT=ppm(by)*.88,barkRGB=lit(mix([84,62,52],P.dark,.35),.08);
+  const lr=lit(lcol,.08),lr2=lit(leafCol(cl(P.lcol+.1)),.08),palOf=c=>[css(mix(c,P.dark,.42)),css(mix(c,P.dark,.2)),css(c),css(mix(c,[255,255,226],.24))],petRGB=lit(mix([222,70,96],[250,196,212],pres(u,-.5,6,2)),.05);
+  const to={u,bark:css(barkRGB),barkS:css(mix(barkRGB,P.dark,.32)),barkD:css(mix(barkRGB,[20,14,12],.5)),barkL:css(mix(barkRGB,P.sun,.28+.22*sunK)),leaf:P.leaf,sway:wind*.05,pal:[palOf(lr),palOf(lr2)],blos:P.blos,pet:css(petRGB),petL:css(mix(petRGB,[255,255,255],.32)),petD:css(mix(petRGB,[190,40,80],.3)),petC:L([236,150,130],.05),stam:L([250,220,120],.05),calyx:L([150,60,66],.05),snow:cl((cov-.15)*1.2),snowC:css(snowC)};
+  const tw=Math.ceil(mT*8),thh=Math.ceil(mT*5.3),pad=Math.ceil(mT*.2);if(TC.width!==tw||TC.height!==thh){TC.width=tw;TC.height=thh}
+  const spawn=(lx,ly,ty)=>spawnFall(bx+lx*mT,by-ly*mT,ty,ty==='leaf'?leafCol(.72+Math.random()*.28):mix([250,200,214],[244,150,180],Math.random()*.5));
+  if(RM||TCN++%3===0||Math.abs(u-TCU)>.02||TC.__w!==tw){TCU=u;TC.__w=tw;x=TCX;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,tw,thh);x.translate(tw/2,thh-pad);x.scale(mT,-mT);tree(to,t,RM?null:spawn);x=MAINX}
+  const tL=bx-tw/2,tT=by-(thh-pad);
+  // 樹的倒影：把畫好的樹上下翻轉，一條條橫向錯開，越深越淡
+  if(wetP>.05)for(let r=0;r<H-YW;r+=3){const sy=YW-r-tT-3;if(sy<0)break;const a=.42*wetP*Math.max(0,1-r/(H*.3))*(.72+.28*Math.sin(r*.9+t*1.5));if(a<=.01)continue;x.globalAlpha=a;x.drawImage(TC,0,sy,tw,3,tL+Math.sin(r*.21+t*1.7)*(1.2+r*.03)*D,YW+r,tw,3)}x.globalAlpha=1;
+  for(const q of glints){const s=(q.y-YW)/(H-YW),px=((q.x+t*10*D*(.3+s))%(W+200))-100;x.strokeStyle=css(P.sun,(.05+.14*s)*(.5+.5*Math.sin(t*.8+q.ph))*wetP);x.lineWidth=(1+2*s)*D;x.beginPath();x.moveTo(px,q.y);x.lineTo(px+q.w*(.3+s),q.y);x.stroke()}
+  if(P.ice>.01){g=x.createLinearGradient(0,YW,0,H);const ic=mix(P.hor,[226,238,248],.55);g.addColorStop(0,css(ic,P.ice*.7));g.addColorStop(1,css(mix(ic,P.top,.3),P.ice*.6));x.fillStyle=g;x.fillRect(0,YW,W,H-YW)}
+  snowDraw(snowB,full,YW,H);
+  // 7 田埂：有厚度的土堤，上面長草；樹與鹿站在上面
+  const bstep=Math.max(6,W/120);x.fillStyle=css(mix(bundRGB,P.dark,.38));x.beginPath();x.moveTo(0,YB);for(let px=0;px<=W+bstep;px+=bstep)x.lineTo(px,edgeF(px)+H*.026+Math.sin(px*.013)*H*.003);x.lineTo(W,YB);x.fill();
+  x.fillStyle=css(bundRGB);x.beginPath();for(let px=0;px<=W+bstep;px+=bstep)px?x.lineTo(px,edgeB(px)):x.moveTo(0,edgeB(0));for(let px=W+bstep;px>=0;px-=bstep)x.lineTo(px,edgeF(px));x.fill();
+  if(cov>.03){const tk=cov*H*.014;x.fillStyle=css(snowC);for(const [ed,k] of[[edgeB,1],[edgeF,.7]]){x.beginPath();for(let px=0;px<=W+bstep;px+=bstep)px?x.lineTo(px,ed(px)-tk*k*(.5+n1(px/H*9,95))):x.moveTo(0,ed(0)-tk*k);for(let px=W+bstep;px>=0;px-=bstep)x.lineTo(px,ed(px)+tk*.5);x.fill()}}
+  // 樹影：逆光，影子朝觀者這一側落在田埂與池面上
+  const shx=bx+(bx-sx)*.12,shy=YF+H*.03,shrx=H*.3,shry=H*.05,shA=.2*sunK*cl(P.leaf*1.4+.25);
+  const inSh=(px,py)=>{const a=(px-shx)/shrx,b=(py-shy)/shry;return a*a+b*b<1?shA*2.2:0};
+  if(shA>.01){g=x.createRadialGradient(shx,shy,0,shx,shy,shrx);g.addColorStop(0,css(P.dark,shA*1.6));g.addColorStop(.7,css(P.dark,shA));g.addColorStop(1,css(P.dark,0));x.save();x.translate(shx,shy);x.scale(1,shry/shrx);x.translate(-shx,-shy);x.fillStyle=g;x.fillRect(shx-shrx,shy-shrx,shrx*2,shrx*2);x.restore()}
+  const gA=css(mix(grassRGB,snowC,cl(cov*1.1))),gB=css(mix(mix(grassRGB,[255,255,220],.2),snowC,cl(cov*1.1))),gD=css(mix(mix(grassRGB,P.dark,.35),snowC,cl(cov*.9))),hK=(1-.55*cl(cov*1.2))*(.7+.3*(1-dr)),flw=pres(u,1.6,7.2,1.2);
+  const FL=[[L([250,250,244],.05),L([238,196,70],.05)],[L([244,206,74],.05),L([214,150,50],.05)],[L([206,140,196],.05),L([250,240,250],.05)]];
+  const drawTufts=(list,edge,front)=>{for(const q of list){const py=edge(q.x)+(front?(q.lo?H*.02:0):0),m=ppm(py),h=q.h*m*hK,sh=inSh(q.x,py)>.05;tuft(q.x,py,h,q.sd,sh?gD:gA,sh?gA:gB,wind*.25+Math.sin(t*1.2+q.sd)*.05);
+    if(q.fl>=0&&flw>.05&&hash(q.sd,91)<flw){const fx=q.x+Math.sin(t*1.2+q.sd)*h*.06,fy=py-h*1.05;x.strokeStyle=gA;x.lineWidth=Math.max(.8,m*.012);x.beginPath();x.moveTo(q.x,py);x.lineTo(fx,fy);x.stroke();flower(fx,fy,m*(front?.034:.026),q.sd,FL[q.fl][0],FL[q.fl][1])}}};
+  drawTufts(tuftB,edgeB,false);
+  x.drawImage(TC,tL,tT);
+  if(u>13.35&&u<18.6)deer(W*DEER.x,by+H*.006,ppm(by+H*.006)*1.5/198,dc);
+  // 芒草：長而垂的葉，秋天抽出花穗
+  const plume=pres(u,13.8,20.6,1),sgC=css(mix(lit(mix([98,150,84],[204,178,116],dr),.1),snowC,cl(cov*.6))),sgP=L([244,234,214],.08);
+  for(const [fxp,sc] of[[.6,.8],[.29,.62],[.83,.6]]){const px=W*fxp,py=edgeF(px)-H*.004,m=ppm(py)*sc;x.strokeStyle=sgC;x.lineCap='round';
+    for(let k=0;k<11;k++){const a=(k-5)*.2,hh=m*(1+hash(k,fxp*9)*.5),tx=px+Math.sin(a)*hh*.9+wind*hh*.3,ty=py-Math.cos(a)*hh*.75+Math.abs(a)*hh*.3;x.lineWidth=Math.max(1,m*.022);x.beginPath();x.moveTo(px+(k-5)*m*.02,py);x.quadraticCurveTo(px+Math.sin(a)*hh*.4,py-hh*.95,tx,ty);x.stroke()}
+    if(plume>.02)for(let k=0;k<5;k++){const a=(k-2)*.16+wind*.3+Math.sin(t*1.1+k)*.04,hh=m*(1.35+hash(k,fxp*7)*.35)*plume,tx=px+Math.sin(a)*hh,ty=py-Math.cos(a)*hh;x.strokeStyle=sgC;x.lineWidth=Math.max(1,m*.016);x.beginPath();x.moveTo(px,py);x.lineTo(tx,ty);x.stroke();x.fillStyle=sgP;x.globalAlpha=plume;leafS(tx,ty,tx+Math.sin(a+.5)*m*.42,ty-Math.cos(a+.5)*m*.42,m*.07,m*.05);leafS(tx,ty,tx+Math.sin(a+.9)*m*.3,ty-Math.cos(a+.9)*m*.3,m*.045,m*.03);x.globalAlpha=1}}
+  drawTufts(tuftF,edgeF,true);
+  // 8 池裡的東西，由遠到近：蘆葦、荷、白鷺、鶴、青蛙
+  const lotC=(br,sh)=>{const c=mix(lit(mix([62,140,92],[150,116,70],br),.1),P.dark,sh?.24:0);return{leaf:css(c),light:css(mix(c,[236,250,200],.22*(1-br*.6))),under:css(mix(c,P.dark,.32)),curl:css(mix(c,P.dark,.22)),vein:css(mix(c,P.dark,.3),.7),stem:css(mix(c,P.dark,.25)),shadow:css(P.dark,.16)}};
+  const fc={frog:L([118,188,82],.05),frogD:L([74,138,62],.05),frogL:L([170,216,120],.05),frogB:L([236,238,190],.05),stripe:L([46,60,44],.03)};
+  const items=[];
+  // 荷葉：長出來時由小到大；枯的時候浮葉轉褐、捲邊、沉入水中，挺水葉的葉柄折斷垂下
+  LOTUS.forEach((q,i)=>{const px=W*q[0],py=H*q[1],m=ppm(py),U=u-(hash(i,7)-.5)*.8;if(U<4.6)return;const gk=sm(cl((U-4.6)/1.6)),br=cl((U-12.4)/2.4),rot=hash(i,5)*6,sh=inSh(px,py)>.05;
+    if(!q[3]){const sink=sm(cl((U-14.8)/1.1));if(sink>=1)return;items.push({y:py,f:()=>{x.globalAlpha=1-sink;lotusLeaf(px,py+sink*m*.05,q[2]*m*gk,0,rot,lotC(br,sh),br*.8);x.globalAlpha=1}});return}
+    const hk=sm(cl((U-14.6)/.5)),gone=sm(cl((U-23)/.8));if(gone>=1)return;
+    items.push({y:py,f:()=>{const hh=q[3]*m*gk*1.25,R=q[2]*m*gk,c=lotC(br,sh);if(hk<=0){lotusLeaf(px,py,R,hh,rot,c,br*.6);return}
+      const side=i%2?1:-1,ang=(2.5*hk+.3*Math.sin(hk*9.42)*(1-hk)+gone*.3)*side,bh=hh*.55,sl=hh*.45,ex=px+Math.sin(ang)*sl,ey=py-bh-Math.cos(ang)*sl;x.globalAlpha=1-gone;
+      x.strokeStyle=c.stem;x.lineWidth=Math.max(1.2,R*.055);x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(px,py);x.lineTo(px,py-bh);x.lineTo(ex,ey);x.stroke();
+      x.save();x.translate(ex,ey);x.rotate(ang);const ga=x.globalAlpha;if(hk<1){x.globalAlpha=ga*(1-hk);x.fillStyle=c.under;x.beginPath();x.ellipse(0,-R*.1,R*(1-.3*hk),R*fore(py)*1.25*(1-hk*.6),0,0,6.3);x.fill();x.fillStyle=c.leaf;x.beginPath();x.ellipse(0,-R*.16,R*(.96-.3*hk),R*fore(py)*1.1*(1-hk*.6),0,0,6.3);x.fill()}x.globalAlpha=ga*hk;x.fillStyle=c.under;leafS(0,0,-R*.2,-R*.75,R*.2,R*.08);leafS(0,0,R*.24,-R*.7,R*.18,-R*.06);x.fillStyle=c.leaf;leafS(0,0,R*.02,-R*.82,R*.15);x.globalAlpha=ga;x.restore();
+      if(wetP>.1){x.globalAlpha=.22*wetP*(1-gone);x.beginPath();x.moveTo(px,py);x.lineTo(px,py+bh*.8);x.lineTo(ex,py+(py-ey)*.8);x.stroke()}x.globalAlpha=1}})});
+  // 荷花：花梗先冒出水面、花苞長大、慢慢張開；花瓣一片片掉落後留下蓮蓬，蓮蓬轉褐，最後花梗折斷
+  const pkD=L([238,150,178],.05),pkL=L([250,200,214],.05),PA=[-1.15,1.15,-.75,.75,-.38,.38,0];
+  LFLOW.forEach((q,i)=>{const px=W*q[0],py=H*q[1],m=ppm(py),U=u-[0,.35,-.3][i];if(U<8.2)return;const sk=sm(cl((U-8.2)/1.5)),op=sm(cl((U-9.8)/1)),br=cl((U-12.8)/2.2),hk=sm(cl((U-16.2)/.5)),gone=sm(cl((U-23)/.8));if(gone>=1)return;
+    items.push({y:py+2,f:()=>{const hh=q[2]*m*sk,r=m*.12*(.45+.55*sk),side=i%2?-1:1,ang=(2.4*hk+.3*Math.sin(hk*9.42)*(1-hk))*side,bh=hk>0?hh*.6:hh,sl=hh-bh;let cx=px+Math.sin(t*.8+i)*m*.02,cy=py-hh;
+      x.globalAlpha=1-gone;x.strokeStyle=css(lit(mix([62,140,92],[130,100,66],br),.1));x.lineWidth=Math.max(1.2,m*.022);x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(px,py);
+      if(hk>0){cx=px+Math.sin(ang)*sl;cy=py-bh-Math.cos(ang)*sl;x.lineTo(px,py-bh);x.lineTo(cx,cy)}else x.quadraticCurveTo(px+m*.06,py-hh*.5,cx,cy);x.stroke();
+      x.save();x.translate(cx,cy);x.rotate(hk>0?ang:0);const podK=cl((U-11.6)/1.2);
+      const pet=j=>{const a=PA[j],on=U<12+j*.1+hash(i*7+j,3)*.25;if(LFS[i*7+j]&&!on&&!RM&&U<13.4)spawnFall(cx+Math.sin(a)*r,cy-r*.8,'lpetal',[246,176,196]);LFS[i*7+j]=on;if(!on)return;x.fillStyle=j<4?pkD:pkL;const aa=a*(.1+.9*op);leafS(0,0,Math.sin(aa)*r*1.45,-Math.cos(aa)*r*1.45,r*(.3+.08*op))};
+      for(let j=0;j<4;j++)pet(j);
+      if(op>.5){const w=r*(.26+.2*podK),hp=r*(.3+.3*podK);x.fillStyle=css(lit(mix(mix([240,206,90],[120,160,90],podK),[128,98,64],br),.08));x.beginPath();x.moveTo(-w,-hp);x.lineTo(w,-hp);x.lineTo(w*.4,0);x.lineTo(-w*.4,0);x.fill();x.beginPath();x.ellipse(0,-hp,w,w*.28,0,0,6.3);x.fill();if(podK>.5){x.fillStyle=css(P.dark,.45);for(const k of[-1,0,1]){x.beginPath();x.ellipse(k*w*.5,-hp,w*.12,w*.06,0,0,6.3);x.fill()}}}
+      for(let j=4;j<7;j++)pet(j);x.restore();x.globalAlpha=1}})});
+  frogUpd(pres(u,5.9,13.4,.05)>.5,dt,lpos);items.push({y:H*2,f:()=>frog(H*.0012,fc)});
+  {const s=EG[0],py=H*s.fy;items.push({y:py,f:()=>{wader(ec,s,W*s.fx,py,zW(s),wetP,true);wader(ec,s,W*s.fx,py,zW(s),1,false)}})}
+  CR.forEach(s=>{const py=H*s.fy;items.push({y:py,f:()=>{if(wetP>.3)wader(cc2,s,W*s.fx,py,zW(s),wetP,true);wader(cc2,s,W*s.fx,py,zW(s),1,false)}})});
+  const rdRGB=lit(mix([84,150,86],[196,168,108],dr),.1),rgrow=.4+.6*pres(u,3.6,25.5,2);
+  items.push({y:YW+H*.034,f:()=>{for(const r of reeds){const m=ppm(r.y),hh=r.h*m*rgrow,a=wind*.2+Math.sin(t+r.sd)*.04+(hash(r.sd,5)-.5)*.3,tx=r.x+Math.sin(a)*hh,ty=r.y-Math.cos(a)*hh;
+      x.fillStyle=css(mix(rdRGB,snowC,cov*.2));leafS(r.x,r.y,tx+hh*.12,ty+hh*.12,m*.03,m*.02);leafS(r.x,r.y,tx-hh*.16,ty+hh*.2,m*.028,-m*.02);x.fillStyle=css(mix(mix(rdRGB,P.dark,.2),snowC,cov*.2));leafS(r.x,r.y,tx,ty,m*.022);
+      if(r.hd&&pres(u,8.5,24.2,1.2)>.3){const k=pres(u,8.5,24.2,1.2);x.strokeStyle=L([98,66,44],.06);x.lineCap='round';x.lineWidth=m*.07*k;x.beginPath();x.moveTo(tx-Math.sin(a)*hh*.2,ty+Math.cos(a)*hh*.2);x.lineTo(tx-Math.sin(a)*hh*.06,ty+Math.cos(a)*hh*.06);x.stroke()}}}});
+  items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
+  // 9 燕子、蜻蜓、螢火蟲
+  const aS=pres(u,2.7,14.3),swc={navy:L([32,44,74],.04),navyD:L([22,30,52],.04),cream:L([246,240,226],.05),rust:L([186,82,52],.04)};
+  for(const s of SW){swUpd(s,dt,aS>.4);if(!s.on)continue;const m=ppm(s.gy),hh=Math.max(.25,s.h+.6*Math.sin(s.tt*1.6+s.ph)+.2*Math.sin(s.tt*4.1)),py=s.gy-hh*m,vy=s.py===null?0:(py-s.py)/Math.max(dt,.001);s.py=py;const gl=((s.tt*1.2+s.ph)%1)>.55;swallow(s.x,py,Math.atan2(vy,s.dir*s.v*m),m*.008,gl?.22:Math.sin(s.tt*30),swc,s.dir)}
+  const aDf=pres(u,8.4,14.6);if(aDf>.01)for(const d of dfly){if(!RM){d.tm-=dt;if(d.tm<=0){d.tm=1.2+Math.random()*2.6;d.tx=W*(.2+Math.random()*.6);d.ty=YW-H*.04+Math.random()*H*.14;d.d=d.tx>d.x?1:-1}d.x+=(d.tx-d.x)*Math.min(1,dt*2.6);d.y+=(d.ty-d.y)*Math.min(1,dt*2.6)}
+    x.globalAlpha=1;if(aDf>.5||Math.abs(d.x-W/2)<W*.7)dragonfly(d.x+(1-aDf)*W*(d.d>0?-1:1),d.y+Math.sin(t*5+d.tx)*2*D,H*.0013,d.d,t,{wing:'#fff',vein:css(P.dark,.5),dark:L([92,30,24],.03),body:L([214,78,44],.04),thor:L([172,56,36],.04)})}
+  const aFl=pres(u,10.3,11.8,.5);if(aFl>.01)for(const f of flies){const px=W*(.08+f.x*.84)+Math.sin(t*f.sp+f.ph)*H*.04,py=YB-H*.03+H*f.y*.28+Math.cos(t*f.sp*.8+f.ph)*H*.025,b=aFl*Math.max(0,Math.sin(t*1.6*f.sp+f.ph*3)),r=H*.014;if(b<.03)continue;g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,css([236,255,150],b));g.addColorStop(.25,css([214,246,110],b*.5));g.addColorStop(1,css([200,240,100],0));x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)}
+  // 10 漣漪、雨、雪、落花與落葉
+  x.lineWidth=1.2*D;rings=rings.filter(r=>r.a<1);for(const r of rings){r.a+=dt/1.8;const R=r.m*.45*r.a,wk=r.y>YW?wetP:wet;for(let j=0;j<2;j++){const rr=R*(1-j*.4);if(rr<1)continue;x.strokeStyle=css(P.sun,(.5-.2*j)*(1-r.a)*wk);x.beginPath();x.ellipse(r.x,r.y,rr,rr*fore(r.y),0,0,6.3);x.stroke()}}
+  const area=(W*H)/(1280*800*D*D),want=Math.round(P.rain*P.rain*520*area),ang=wind*.32,sn=Math.sin(ang),cs=Math.cos(ang);
+  while(drops.length<want)drops.push({x:Math.random()*(W+400)-200,y:Math.random()*H,z:Math.random()});drops.length=Math.min(drops.length,want);
+  x.lineCap='round';for(const d of drops){const sp=(.55+d.z*1.1)*H,len=(.012+d.z*.045)*H;d.x+=sn*sp*dt;d.y+=cs*sp*dt;const gy=HOR+H*.02+d.z*(H-HOR-H*.02);
+    if(d.y>gy){if(rings.length<70&&Math.random()<.5&&(gy<YB||gy>YW))rings.push({x:d.x,y:gy,m:ppm(gy),a:0});d.y=-Math.random()*H*.3;d.x=Math.random()*(W+400)-200-sn*H*.5;d.z=Math.random()}
+    x.strokeStyle=css(mix(P.sun,[255,255,255],.5),.10+.22*d.z);x.lineWidth=(.6+1.3*d.z)*D;x.beginPath();x.moveTo(d.x,d.y);x.lineTo(d.x-sn*len,d.y-cs*len);x.stroke()}
+  const wantS=Math.round(P.snow*300*area);while(flakes.length<wantS)flakes.push({x:Math.random()*W,y:Math.random()*H,z:Math.random(),ph:Math.random()*6});flakes.length=Math.min(flakes.length,wantS);
+  x.fillStyle=css(mix(snowC,[255,255,255],.6));for(const f of flakes){f.y+=(.05+f.z*.1)*H*dt;f.x+=(Math.sin(t*.8+f.ph)*.012+wind*.03)*H*dt;if(f.y>H){f.y=-5;f.x=Math.random()*W}if(f.x>W)f.x-=W;x.globalAlpha=.45+.5*f.z;x.beginPath();x.arc(f.x,f.y,(1+2.6*f.z)*D,0,6.3);x.fill()}x.globalAlpha=1;
+  if(!RM&&P.blos>.3&&u<5.5){const gust=Math.pow(Math.max(0,Math.sin(t*.37)),3);if(Math.random()<gust*P.blos*8*dt){const f=TREE.FW[Math.random()*TREE.FW.length|0];if(f.on)spawnFall(bx+f.x*mT,by-f.y*mT,'petal',mix([250,200,214],[244,150,180],Math.random()*.5))}}
+  falls=falls.filter(f=>f.life<7);
+  for(const f of falls){const r=mT*(f.type==='leaf'?.085:f.type==='lpetal'?.075:.036);x.fillStyle=L(f.c,.05);
+    if(!f.st){f.y+=H*(f.type==='leaf'?.075:.05)*dt;f.x+=(wind*.09+Math.sin(t*2+f.ph)*.03)*H*dt;if(f.y>=f.gy){f.y=f.gy;f.st=1;f.wat=f.gy>YW&&wetP>.3;if(f.wat)rings.push({x:f.x,y:f.gy,m:ppm(f.gy)*.55,a:0})}
+      x.save();x.translate(f.x,f.y);x.rotate(t*2.2+f.ph);x.scale(1,.5+.5*Math.sin(t*3+f.ph));leafS(-r,0,r,0,r*.45);x.restore()}
+    else{f.life+=dt;if(f.wat)f.x+=wind*H*.008*dt;x.globalAlpha=1-cl((f.life-5)/2);x.save();x.translate(f.x,f.y);x.scale(1,Math.max(.25,fore(f.y)));x.rotate(f.ph);leafS(-r,0,r,0,r*.45);x.restore();x.globalAlpha=1}}
+  // 11 暗角
+  g=x.createRadialGradient(W/2,H*.5,Math.min(W,H)*.35,W/2,H*.5,Math.hypot(W,H)*.62);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,css(mix(P.dark,[0,0,0],.5),.34));x.fillStyle=g;x.fillRect(0,0,W,H);
+  const ground=mix(mix(pBot,pTop,.4),snowC,cl(cov*1.2));document.documentElement.style.setProperty('--bot',lum(ground)>.56?'#1c2a2f':'#eef2ee');
+  if(AC&&rainG){rainG.gain.setTargetAtTime(S.sound?P.rain*.11:0,AC.currentTime,.3);if(S.sound&&Math.random()<P.rain*dt*9)drip()}
+  if(!RM)requestAnimationFrame(frame);
+}
+// ── 雨聲 ──
+let AC=null,rainG=null,MASTER=null;
+function audio(){if(AC){AC.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=new A();MASTER=AC.createDynamicsCompressor();MASTER.threshold.value=-9;MASTER.knee.value=6;MASTER.ratio.value=14;MASTER.attack.value=.003;MASTER.release.value=.2;MASTER.connect(AC.destination);const sr=AC.sampleRate,b=AC.createBuffer(1,sr*3,sr),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const s=AC.createBufferSource();s.buffer=b;s.loop=true;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=700;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;
+  rainG=AC.createGain();rainG.gain.value=0;s.connect(hp);hp.connect(lp);lp.connect(rainG);rainG.connect(MASTER);s.start();musInit()}
+function drip(){const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=900+Math.random()*1700;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.6,t+.05);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.008+Math.random()*.012,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+.12)}
+// ── 四季的背景音樂：同一套編曲引擎，四季各有調式、速度與主奏音色；跨季時前一首淡出、下一首淡入 ──
+const MUS={on:-1,want:-1,since:0,nextBar:0,bar:0,last:8,g:null,sg:null,nz:null};
+const SEAS=[
+ {root:55,sc:[0,2,4,7,9],bpm:84,ch:[[0,2,3],[-1,0,2],[1,3,4],[0,2,3]],lead:'flute',lv:.11,arp:.5,tick:0,rest:.15,pat:[[1,1,2],[.5,.5,1,2],[2,2],[1.5,.5,2],[3,1],[1,.5,.5,2],[-1,1,2]]},   // 春：G 宮調，笛
+ {root:50,sc:[0,2,4,7,9],bpm:102,ch:[[0,2,3],[1,3,4],[-1,0,2],[1,3,4]],lead:'pluck',lv:.14,arp:.75,tick:1,rest:.08,pat:[[.5,.5,.5,.5,1,1],[.5,.5,1,.5,.5,1],[1,1,1,1],[1,.5,.5,2],[1.5,.5,1,1],[2,1,1]]}, // 夏：D 宮調，撥弦，較快
+ {root:57,sc:[0,3,5,7,10],bpm:66,ch:[[0,1,3],[2,4,5],[1,3,4],[0,1,3]],lead:'erhu',lv:.085,arp:.28,tick:0,rest:.2,pat:[[2,2],[3,1],[1,1,2],[1.5,.5,2],[4],[-1,1,2],[2,-2]]},              // 秋：A 羽調，拉弦
+ {root:52,sc:[0,3,5,7,10],bpm:52,ch:[[0,1,3],[1,3,4],[2,4,5],[0,1,3]],lead:'bell',lv:.12,arp:0,tick:0,rest:.3,pat:[[4],[2,2],[-2,2],[3,1],[1,1,2],[-1,3]]}];                           // 冬：E 羽調，鐘，最慢
+const mf=(Z,d)=>440*Math.pow(2,(Z.root+12*Math.floor(d/5)+Z.sc[((d%5)+5)%5]-69)/12);
+function musInit(){if(MUS.g)return;MUS.g=AC.createGain();MUS.g.gain.value=0;const dry=AC.createGain(),wet=AC.createGain(),cvr=AC.createConvolver(),sr=AC.sampleRate,n=sr*2.8|0,ir=AC.createBuffer(2,n,sr);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}cvr.buffer=ir;dry.gain.value=.8;wet.gain.value=.55;MUS.g.connect(dry);dry.connect(MASTER);MUS.g.connect(cvr);cvr.connect(wet);wet.connect(MASTER);
+  const nb=AC.createBuffer(1,sr*.05|0,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;MUS.nz=nb;TRK.out=AC.createGain();TRK.out.gain.value=0;TRK.out.connect(MASTER);SFXG=AC.createGain();SFXG.gain.value=.9;SFXG.connect(MASTER);const sw=AC.createGain();sw.gain.value=.35;SFXG.connect(sw);sw.connect(cvr);setInterval(()=>TRK.fail?musTick():trkTick(),90)}
+function voice(type,t,f,vel,dur){const o=AC.createOscillator(),g=AC.createGain(),G=g.gain;let end=t+dur+.2;o.frequency.value=f;
+  if(type==='pluck'){o.type='triangle';const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(9000,f*5);o.connect(lp);lp.connect(g);G.setValueAtTime(.0001,t);G.exponentialRampToValueAtTime(vel,t+.006);G.exponentialRampToValueAtTime(.0001,t+1.3);end=t+1.4}
+  else if(type==='bell'){o.type='sine';o.connect(g);for(const [m,a] of[[2.01,.3],[3.02,.12]]){const o2=AC.createOscillator(),g2=AC.createGain();o2.frequency.value=f*m;g2.gain.value=a;o2.connect(g2);g2.connect(g);o2.start(t);o2.stop(t+3.4)}G.setValueAtTime(.0001,t);G.exponentialRampToValueAtTime(vel,t+.008);G.exponentialRampToValueAtTime(.0001,t+3.2);end=t+3.4}
+  else if(type==='bass'){o.type='sine';o.connect(g);G.setValueAtTime(.0001,t);G.exponentialRampToValueAtTime(vel,t+.03);G.exponentialRampToValueAtTime(.0001,t+1.6);end=t+1.7}
+  else if(type==='pad'){o.type='triangle';const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;o.connect(lp);lp.connect(g);G.setValueAtTime(0,t);G.linearRampToValueAtTime(vel,t+1.1);G.setValueAtTime(vel,t+dur-.2);G.linearRampToValueAtTime(0,t+dur+1.3);end=t+dur+1.4}
+  else{const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=type==='erhu'?5.6:5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*(type==='erhu'?.008:.003),t+.3);lfo.connect(lg);lg.connect(o.frequency);lfo.start(t);lfo.stop(end);
+    if(type==='erhu'){o.type='sawtooth';const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2300;lp.Q.value=1.2;o.connect(lp);lp.connect(g);o.frequency.setValueAtTime(f*.972,t);o.frequency.exponentialRampToValueAtTime(f,t+.09)}
+    else{o.type='sine';o.connect(g);const o2=AC.createOscillator(),g2=AC.createGain();o2.frequency.value=f*2;g2.gain.value=.14;o2.connect(g2);g2.connect(g);o2.start(t);o2.stop(end)}
+    G.setValueAtTime(0,t);G.linearRampToValueAtTime(vel,t+(type==='erhu'?.12:.07));G.setValueAtTime(vel,t+Math.max(.15,dur-.1));G.linearRampToValueAtTime(0,t+dur+.14)}
+  g.connect(MUS.sg);o.start(t);o.stop(end)}
+function schedBar(Z,t,bar){const beat=60/Z.bpm,ch=Z.ch[bar%4],R=Math.random;
+  voice('pad',t,mf(Z,-5),.04,beat*4);voice('pad',t,mf(Z,-2),.028,beat*4);
+  if(Z.arp)for(let k=0;k<8;k++)if(R()<Z.arp)voice('pluck',t+k*beat/2,mf(Z,ch[k%3]+(k>3?5:0)),.035+R()*.025,1);
+  if(Z.tick)for(let k=1;k<8;k+=2){const b=AC.createBufferSource(),g=AC.createGain(),hp=AC.createBiquadFilter();b.buffer=MUS.nz;hp.type='highpass';hp.frequency.value=6500;g.gain.value=.022;b.connect(hp);hp.connect(g);g.connect(MUS.sg);b.start(t+k*beat/2)}
+  if(R()<Z.rest&&bar%4!==3)return;const pat=bar%4===3?(Z.lead==='pluck'?[1,1,2]:[1,3]):Z.pat[R()*Z.pat.length|0];let pos=0;
+  pat.forEach((d,i)=>{const len=Math.abs(d);if(d>0){MUS.last=cl(MUS.last+[-2,-1,-1,0,1,1,2][R()*7|0],5,13);
+      if(bar%4===3&&i===pat.length-1){let best=ch[0]+5,bd=99;for(const c of ch)for(const o of[5,10]){const dd=Math.abs(c+o-MUS.last);if(dd<bd){bd=dd;best=c+o}}MUS.last=best}
+      voice(Z.lead,t+pos*beat,mf(Z,MUS.last+(Z.lead==='bell'?5:0)),Z.lv*(.85+R()*.3),len*beat*.92)}pos+=len})}
+// ── 四季配樂（預錄音檔）：每季一首，結尾與開頭交疊循環；跨季時交叉淡化。音檔讀不到時退回程式合成的音樂 ──
+const TRK={s:{},cur:-1,want:-1,since:0,out:null,fail:false},XF=4,TRKN=['spring','summer','autumn','winter'];let SFXG=null;
+function trkGet(si){if(TRK.s[si])return TRK.s[si];const bus=AC.createGain();bus.gain.value=0;bus.connect(TRK.out);
+  const mk=(v,k)=>{const a=new Audio('audio/'+TRKN[si]+'_'+v+'.mp3'),o={a,g:AC.createGain(),bad:false};a.preload=k?'none':'auto';a.addEventListener('error',()=>{o.bad=true;if(!k)TRK.fail=true});o.g.gain.value=0;AC.createMediaElementSource(a).connect(o.g);o.g.connect(bus);return o};
+  return TRK.s[si]={bus,p:['a','b','c'].map(mk),act:0,xf:false,pre:false}}
+// 每季三個版本：同一段旋律的原型、加花豐富版、另一種詮釋，依序輪播，換版時交疊
+function trkTick(){if(!AC||!TRK.out)return;const now=AC.currentTime;MUS.g.gain.setTargetAtTime(0,now,.2);TRK.out.gain.setTargetAtTime(S.sound?1.1:0,now,.3);
+  if(!S.sound){for(const k in TRK.s)for(const p of TRK.s[k].p)if(!p.a.paused)p.a.pause();TRK.cur=-1;return}
+  const si=Math.floor((((S.u%24)+24)%24)/6);
+  if(si!==TRK.cur){if(TRK.want!==si){TRK.want=si;TRK.since=now}else if(now-TRK.since>.5||TRK.cur<0){const oc=TRK.cur,old=TRK.s[oc];const wait=old?4.5:0;if(old){old.bus.gain.cancelScheduledValues(now);old.bus.gain.setValueAtTime(old.bus.gain.value,now);old.bus.gain.linearRampToValueAtTime(0,now+5);setTimeout(()=>{if(TRK.cur!==oc)for(const p of old.p)p.a.pause()},5600)}
+      const T=trkGet(si),p=T.p[T.act];T.bus.gain.cancelScheduledValues(now);T.bus.gain.setValueAtTime(0,now);T.bus.gain.setValueAtTime(0,now+wait);T.bus.gain.linearRampToValueAtTime(1,now+wait+(old?6:2.5));for(const q of T.p){q.g.gain.cancelScheduledValues(now);q.g.gain.setValueAtTime(q===p?1:0,now)}const go=()=>{if(TRK.cur===si&&S.sound&&p.a.paused){const pr=p.a.play();if(pr&&pr.catch)pr.catch(()=>{})}};p.a.preload='auto';try{if(p.a.readyState<2)p.a.load()}catch(e){}TRK.cur=si;wait?setTimeout(go,wait*1000):go()}}else TRK.want=si;
+  const T=TRK.s[TRK.cur];if(!T||T.xf)return;const p=T.p[T.act],d=p.a.duration;if(!d)return;
+  let ni=(T.act+1)%T.p.length;while(T.p[ni].bad&&ni!==T.act)ni=(ni+1)%T.p.length;const q=T.p[ni];
+  if(!T.pre&&p.a.currentTime>d*.5){T.pre=true;if(q!==p){q.a.preload='auto';try{q.a.load()}catch(e){}}}
+  if(p.a.currentTime>d-XF-.15){T.xf=true;T.pre=false;if(q===p){p.a.currentTime=0;T.xf=false;return}q.a.currentTime=0;const pr=q.a.play();if(pr&&pr.catch)pr.catch(()=>{});q.g.gain.setValueAtTime(0,now);q.g.gain.linearRampToValueAtTime(1,now+XF);p.g.gain.setValueAtTime(1,now);p.g.gain.linearRampToValueAtTime(0,now+XF);setTimeout(()=>{p.a.pause();T.act=ni;T.xf=false},XF*1000+300)}}
+// ── 按鈕音效：像玉磬的短促清音。一個基音加上不成倍數的泛音與極短的敲擊聲，快起快落 ──
+const PENT=[1174.7,1318.5,1568,1760,1975.5,2349.3,2637,3136];
+function chime(f,vel=.16,t0=0,len=.55){if(!AC||!SFXG||!S.sound)return;const t=AC.currentTime+t0;
+  for(const [m,a,d] of[[1,1,len],[2.76,.32,len*.45],[5.4,.12,len*.22]]){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vel*a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(SFXG);o.start(t);o.stop(t+d+.05)}
+  const b=AC.createBufferSource(),g=AC.createGain(),hp=AC.createBiquadFilter();b.buffer=MUS.nz;hp.type='highpass';hp.frequency.value=4500;g.gain.setValueAtTime(vel*.5,t);g.gain.exponentialRampToValueAtTime(.0001,t+.018);b.connect(hp);hp.connect(g);g.connect(SFXG);b.start(t)}
+// 動物叫聲：依各物種叫聲的特徵用合成器近似（音高走向、粗糙度、節奏），不是錄音
+function animalCall(k){if(!AC||!SFXG||!S.sound)return;const t=AC.currentTime+.02;
+  const tone=(type,f0,f1,t0,d,vel,bp,q,am)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t+t0);o.frequency.exponentialRampToValueAtTime(f1,t+t0+d);let n=o;if(bp){const b=AC.createBiquadFilter();b.type='bandpass';b.frequency.value=bp;b.Q.value=q;o.connect(b);n=b}
+    g.gain.setValueAtTime(.0001,t+t0);g.gain.exponentialRampToValueAtTime(vel,t+t0+Math.min(.03,d*.2));g.gain.setValueAtTime(vel,t+t0+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+t0+d);n.connect(g);
+    if(am){const l=AC.createOscillator(),lg=AC.createGain(),ag=AC.createGain();l.type='square';l.frequency.value=am;lg.gain.value=.5;ag.gain.value=.5;l.connect(lg);lg.connect(ag.gain);g.connect(ag);ag.connect(SFXG);l.start(t+t0);l.stop(t+t0+d+.05)}else g.connect(SFXG);o.start(t+t0);o.stop(t+t0+d+.05)};
+  if(k==='egret'){tone('sawtooth',330,230,0,.34,.9,1300,1.2,52);tone('sawtooth',300,210,.42,.26,.7,1200,1.2,48)}                                                                     // 小白鷺：粗啞低沉的「嘎—嘎」
+  else if(k==='crane'){for(const [t0,f0,f1,d] of[[0,560,820,.32],[.36,700,900,.5],[.92,660,860,.42]]){tone('sawtooth',f0,f1,t0,d,.9,1700,2.2,30);tone('square',f0*2,f1*2,t0,d,.2,3200,3,30)}}   // 丹頂鶴：嘹亮帶顫的號角聲，一聲高過一聲
+  else if(k==='deer'){   // 梅花鹿：短促高亢的尖叫，音高先衝上去再滑落；聲源帶泛音、微顫與氣聲，經兩個共鳴峰
+    const d=.62,o=AC.createOscillator(),lf=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain(),mix=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(1150,t);o.frequency.exponentialRampToValueAtTime(1900,t+.09);o.frequency.exponentialRampToValueAtTime(1500,t+.3);o.frequency.exponentialRampToValueAtTime(700,t+d);
+    lf.frequency.value=23;lg.gain.value=38;lf.connect(lg);lg.connect(o.frequency);
+    const nz=AC.createBufferSource(),ng=AC.createGain(),nb=AC.createBuffer(1,AC.sampleRate*d|0,AC.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;nz.buffer=nb;ng.gain.value=.16;nz.connect(ng);ng.connect(mix);o.connect(mix);
+    for(const [f,q,a] of[[2100,5,1],[3600,6,.55],[1200,3,.3]]){const b=AC.createBiquadFilter(),bg=AC.createGain();b.type='bandpass';b.frequency.setValueAtTime(f*.9,t);b.frequency.linearRampToValueAtTime(f*1.1,t+.1);b.frequency.linearRampToValueAtTime(f*.8,t+d);b.Q.value=q;bg.gain.value=a;mix.connect(b);b.connect(bg);bg.connect(g)}
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.035);g.gain.setValueAtTime(.5,t+.2);g.gain.exponentialRampToValueAtTime(.18,t+d*.8);g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(SFXG);o.start(t);lf.start(t);nz.start(t);o.stop(t+d+.05);lf.stop(t+d+.05)}
+  else{   // 雨蛙：每一聲由十來個脈衝組成（約每秒一百一十下），經兩個共鳴峰；五到六聲，每聲的長短、音高、間隔略有不同，越叫越響
+    let t0=t;const n=5+(Math.random()*2|0);for(let i=0;i<n;i++){const d=.1+Math.random()*.035,pr=104+Math.random()*14,o=AC.createOscillator(),g=AC.createGain(),sh=AC.createWaveShaper();o.type='sawtooth';o.frequency.setValueAtTime(pr,t0);o.frequency.linearRampToValueAtTime(pr*1.12,t0+d);
+      const c=new Float32Array(256);for(let k=0;k<256;k++){const v=k/128-1;c[k]=v>.55?(v-.55)/.45:0}sh.curve=c;o.connect(sh);   // 鋸齒波只留尖端，變成一下一下的短脈衝
+      for(const [f,q,a] of[[1750+Math.random()*120,9,1],[3300+Math.random()*200,10,.5]]){const b=AC.createBiquadFilter(),bg=AC.createGain();b.type='bandpass';b.frequency.value=f;b.Q.value=q;bg.gain.value=a;sh.connect(b);b.connect(bg);bg.connect(g)}
+      const v=(2.2+i*.35)*(.85+Math.random()*.3);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(v,t0+.02);g.gain.setValueAtTime(v,t0+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t0+d);g.connect(SFXG);o.start(t0);o.stop(t0+d+.03);t0+=.24+Math.random()*.06}}}
+function sfx(kind,i=0){if(kind==='go'){chime(PENT[2],.15);chime(PENT[4],.15,.09);chime(PENT[5],.17,.18,.8)}else if(kind==='open'){chime(PENT[3],.14);chime(PENT[5],.14,.08)}else if(kind==='close'){chime(PENT[4],.12);chime(PENT[2],.12,.08)}else if(kind==='term'){chime(PENT[i%5]*(i%10>=5?2:1)*(i>=20?1:.5)*1,.14)}else if(kind==='tick'){chime(PENT[i%5]*.5,.05,0,.18)}else if(kind==='on'){chime(PENT[0],.13);chime(PENT[2],.13,.07);chime(PENT[4],.13,.14)}else if(kind==='pet'){chime(PENT[1+(i%4)],.1,0,.3)}else chime(PENT[2],.13)}
+function musTick(){if(!AC||!MUS.g)return;const now=AC.currentTime;if(TRK.out)TRK.out.gain.setTargetAtTime(0,now,.2);MUS.g.gain.setTargetAtTime(S.sound?.75:0,now,.3);if(!S.sound)return;
+  const si=Math.floor((((S.u%24)+24)%24)/6);
+  if(si!==MUS.on){if(MUS.want!==si){MUS.want=si;MUS.since=now}else if(now-MUS.since>.5||MUS.on<0){if(MUS.sg){const old=MUS.sg;old.gain.setTargetAtTime(0,now,.7);setTimeout(()=>{try{old.disconnect()}catch(e){}},6000)}
+      MUS.sg=AC.createGain();MUS.sg.gain.value=0;MUS.sg.gain.setTargetAtTime([.75,1,1.1,1.2][si],now+.5,.9);MUS.sg.connect(MUS.g);MUS.on=si;MUS.bar=0;MUS.nextBar=now+.8;MUS.last=8}}else MUS.want=si;
+  if(MUS.on<0)return;if(MUS.nextBar<now)MUS.nextBar=now+.1;const Z=SEAS[MUS.on];while(MUS.nextBar<now+.5){schedBar(Z,MUS.nextBar,MUS.bar++);MUS.nextBar+=240/Z.bpm}}
+// 第一次點擊或按鍵時才能啟動聲音（瀏覽器的規定）；之後由「聲音」按鈕開關
+let MUTED=false;const firstSound=()=>{if(MUTED||S.sound)return;S.sound=true;audio();sync()};addEventListener('pointerdown',firstSound,true);addEventListener('keydown',firstSound,true);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='snd')return;if(b.classList.contains('tk'))sfx('term',[...b.parentNode.children].indexOf(b));else if(b.id==='go')sfx('go');else if(b.id==='more'||b.id==='ttl'||b.id==='mine'||b.id==='again'||b.id==='ask2')sfx('open');else if(b.id==='shut'||b.id==='skip')sfx('close');else sfx('tap')},true);
+document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')sfx('tick',e.target.selectedIndex)},true);
+// ── 互動：拖曳動物換位置；點一下有反應 ──
+function pick(px,py){const u=((S.u%24)+24)%24,by=(YB+YF)/2;
+  if(FROG.vis&&FROG.jt<0&&Math.hypot(px-FROG.px,py-FROG.py+H*.02)<H*.05)return{k:'frog'};
+  const ws=[...(pres(u,.9,7.6)>.99?EG:[]),...(pres(u,18.6,24.6)>.99?CR:[])].sort((a,b)=>b.fy-a.fy);
+  for(const s of ws){const y=H*s.fy,h=ppm(y)*s.real,x0=W*s.fx+s.off*h/215;if(Math.abs(px-x0)<h*.45&&py<y+h*.08&&py>y-h*1.05)return{k:'w',s,ox:px-x0,oy:py-y}}
+  if(u>14.3&&u<17.6){const y=by+H*.006,h=ppm(y)*1.5,x0=W*DEER.x;if(Math.abs(px-x0)<h*.5&&py<y+h*.05&&py>y-h)return{k:'deer',ox:px-x0}}
+  return null}
+const P2=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*D,(e.clientY-r.top)*D]};
+cv.style.touchAction='none';
+cv.addEventListener('pointerdown',e=>{const[px,py]=P2(e),h=pick(px,py);if(!h)return;DRAG=h;downAt=[px,py,false];try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.style.cursor='grabbing';$('hint').classList.add('hide')});
+cv.addEventListener('pointermove',e=>{const[px,py]=P2(e);if(!DRAG){cv.style.cursor=pick(px,py)?'grab':'';return}
+  if(!downAt[2]&&Math.hypot(px-downAt[0],py-downAt[1])>6*D){downAt[2]=true;if(DRAG.k==='frog'){FROG.held=true;FROG.jt=-1;FROG.hp=[px,py]}}if(!downAt[2])return;
+  if(DRAG.k==='w'){const s=DRAG.s,ox=s.fx+s.off*ppm(H*s.fy)*s.real/215/W;s.fx=cl((px-DRAG.ox)/W,.04,.96);s.off=0;void ox;s.fy=cl((py-DRAG.oy)/H,s.zone[0],s.zone[1]);s.drag=.3;s.mode='stand';s.tm=2;s.peck=0}
+  else if(DRAG.k==='deer')DEER.dx=cl(DEER.dx+(px-DRAG.ox)/W-DEER.x,-.45,.5);
+  else FROG.hp=[px,py+H*.02];
+  if(RM)frame(0)});
+function drop(){if(!DRAG)return;const d=DRAG,u=((S.u%24)+24)%24;DRAG=null;cv.style.cursor='';
+  if(!downAt[2]){animalCall(d.k==='w'?(EG.includes(d.s)?'egret':'crane'):d.k);if(d.k==='w'){d.s.hop=.001;d.s.mode='stand';d.s.tm=1;d.s.peck=0}else if(d.k==='deer'){DEER.gz=false;DEER.gt=3;DEER.g*=.3;DEER.ear=1;DEER.fl=1;DEER.hop=.001}else FROG.cool=0}
+  else if(d.k==='frog'){let best=-1,bd=H*.16;for(const i of FLEAF){const U=u-(hash(i,7)-.5)*.8;if(U<5.4||U>14.6)continue;const p=lpos(i),dd=Math.hypot(p[0]-FROG.hp[0],p[1]-FROG.hp[1]);if(dd<bd){bd=dd;best=i}}FROG.held=false;FROG.from=-2;FROG.to=best;FROG.jt=.22}
+  if(RM)frame(0)}
+cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
+setTimeout(()=>$('hint').classList.add('hide'),12000);
+// ── 你是哪個節氣出生：以太陽視黃經推算（Meeus 簡式），日期以臺灣時間（UTC+8）的當日結束時刻為準 ──
+function sunLon(jd){const T=(jd-2451545)/36525,r=Math.PI/180,L0=280.46646+36000.76983*T+.0003032*T*T,M=(357.52911+35999.05029*T-.0001537*T*T)*r,C=(1.914602-.004817*T-.000014*T*T)*Math.sin(M)+(.019993-.000101*T)*Math.sin(2*M)+.000289*Math.sin(3*M),om=(125.04-1934.136*T)*r;return(((L0+C-.00569-.00478*Math.sin(om))%360)+360)%360}
+const dayMs=864e5,termAt=ms=>Math.floor(((sunLon((ms+16*36e5)/dayMs+2440587.5)-315+360)%360)/15);
+function termRange(y,m,d){const t0=Date.UTC(y,m-1,d),i=termAt(t0);let a=t0,b=t0;while(termAt(a-dayMs)===i)a-=dayMs;while(termAt(b+dayMs)===i)b+=dayMs;return{i,a:new Date(a),b:new Date(b)}}
+const md=dt=>(dt.getUTCMonth()+1)+' 月 '+dt.getUTCDate()+' 日',esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let BIRTH=null,lastFocus=null;
+function openCard(html){const v=$('veil');if(v.hidden)lastFocus=document.activeElement;$('card').innerHTML=html;v.hidden=false;const f=$('card').querySelector('select,button');if(f)f.focus()}
+function closeCard(){$('veil').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function askCard(){const now=new Date(),Y=now.getFullYear(),b=BIRTH||{y:1995,m:now.getMonth()+1,d:now.getDate()};let ys='',ms='';for(let y=Y;y>=1930;y--)ys+=`<option${y===b.y?' selected':''}>${y}</option>`;for(let m=1;m<=12;m++)ms+=`<option${m===b.m?' selected':''}>${m}</option>`;
+  openCard(`<p class="eyebrow">24 SOLAR TERMS</p><h2 id="cardT">你是哪個節氣出生？</h2><p class="sub">選出生的年、月、日，看看那一天太陽走到了哪裡。</p>
+  <div class="pickers"><label>西元年<select id="by">${ys}</select></label><label>月<select id="bm">${ms}</select></label><label>日<select id="bd"></select></label></div>
+  <div class="acts"><button type="button" class="pri" id="go">揭曉</button><button type="button" id="skip">先看看節氣</button></div>`);
+  const days=()=>{const y=+$('by').value,m=+$('bm').value,n=new Date(y,m,0).getDate(),cur=Math.min(+$('bd').value||b.d,n);let h='';for(let d=1;d<=n;d++)h+=`<option${d===cur?' selected':''}>${d}</option>`;$('bd').innerHTML=h};days();$('by').onchange=days;$('bm').onchange=days;
+  $('skip').onclick=closeCard;$('go').onclick=()=>{BIRTH={y:+$('by').value,m:+$('bm').value,d:+$('bd').value};const r=termRange(BIRTH.y,BIRTH.m,BIRTH.d);$('veil').hidden=true;S.auto=false;uT=r.i+(r.i<S.u%24-.01?0:0);if(Math.abs(uT-S.u)>12)S.u+=uT>S.u?24:-24;sync();save();if(RM){S.u=uT;uT=null;frame(0)}setTimeout(()=>resultCard(r),RM?0:1700)}}
+function termBody(i){const r=T[i];return `<p class="verse">${r[4]}<br>${r[5]}</p><p>${esc(DESC[i])}</p><p class="sub">三候：${r[6]}</p>`}
+function resultCard(r){const t=T[r.i];openCard(`<p class="eyebrow">${BIRTH.y} 年 ${BIRTH.m} 月 ${BIRTH.d} 日</p><h2 id="cardT">你出生在</h2><div class="big">${t[0]}</div><p class="eyebrow" style="margin-top:4px">${String(r.i+1).padStart(2,'0')} / 24 · ${t[1]} · ${t[2]}</p>
+  <p class="sub">${BIRTH.y} 年這一輪的${t[0]}，是 ${md(r.a)}到 ${md(r.b)}。</p>${termBody(r.i)}
+  <div class="acts"><button type="button" class="pri" id="more">看看其他節氣</button><button type="button" id="again">重選日期</button></div>`);
+  $('more').onclick=()=>{closeCard();S.auto=!RM;uT=null;sync();save()};$('again').onclick=askCard}
+function infoCard(i){const t=T[i],mine=BIRTH&&termRange(BIRTH.y,BIRTH.m,BIRTH.d).i===i;openCard(`<p class="eyebrow">${String(i+1).padStart(2,'0')} / 24 · ${t[1]} · ${t[2]}</p><div class="big" id="cardT">${t[0]}</div>
+  <p class="sub">太陽黃經 ${(315+15*i)%360} 度，國曆${t[3]}前後${mine?'　·　這是你出生的節氣':''}</p>${termBody(i)}
+  <div class="acts"><button type="button" class="pri" id="shut">關閉</button>${BIRTH?'':'<button type="button" id="ask2">我是哪個節氣出生？</button>'}</div>`);
+  $('shut').onclick=closeCard;if($('ask2'))$('ask2').onclick=askCard}
+$('ttl').onclick=()=>{S.auto=false;sync();infoCard(curTerm<0?0:curTerm)};$('mine').onclick=()=>{if(BIRTH){const r=termRange(BIRTH.y,BIRTH.m,BIRTH.d);S.auto=false;uT=r.i;sync();resultCard(r)}else askCard()};
+$('veil').addEventListener('pointerdown',e=>{if(e.target===$('veil'))closeCard()});addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('veil').hidden)closeCard()});
+// ── 文字與時間軸 ──
+const NUM='〇一二三四五六七八九',cn=n=>String(n).split('').map(d=>NUM[d]).join('');
+let swapT=0;
+function fill(i){const r=T[i];$('lab').innerHTML=String(i+1).padStart(2,'0')+' / 24<br>'+r[1]+' · '+r[2];$('ttl').textContent=r[0];$('cp').querySelector('p').innerHTML=r[4]+'<br>'+r[5];$('fx').innerHTML='太陽黃經'+cn((315+15*i)%360)+'度<br>國曆'+r[3]+'前後<br>'+r[6];
+  document.querySelectorAll('.tk').forEach((b,k)=>b.classList.toggle('on',k===i))}
+function term(i){if(i===curTerm)return;const first=curTerm<0;curTerm=i;if(first||RM){fill(i);return}const els=['lab','ttl','cp','fx'].map($);els.forEach(e=>e.classList.add('hide'));clearTimeout(swapT);swapT=setTimeout(()=>{fill(curTerm);els.forEach(e=>e.classList.remove('hide'))},270)}
+T.forEach((r,i)=>{const b=document.createElement('button');b.type='button';b.className='tk'+(i%3===0?' maj':'')+(i%6===0?' sea':'');b.textContent=r[0];b.style.left=`calc(8px + (100% - 16px) * ${i/24})`;b.onclick=()=>{S.auto=false;uT=i;sync();save();if(RM)frame(0)};$('ticks').appendChild(b)});
+function sync(){$('play').setAttribute('aria-pressed',String(S.auto));$('play').textContent=S.auto?'暫停':'播放';$('snd').setAttribute('aria-pressed',String(S.sound))}
+function save(){try{window.claude?.hot?.snapshot(()=>({u:uT??S.u,auto:S.auto,birth:BIRTH,seen:true}))}catch(e){}}
+$('year').oninput=e=>{const pi=Math.round(S.u)%24,ni=Math.round(+e.target.value)%24;if(pi!==ni)sfx('tick',ni);S.u=+e.target.value;uT=null;S.auto=false;sync();save();if(RM)frame(0)};
+$('play').onclick=()=>{S.auto=!S.auto&&!RM;uT=null;sync();save()};
+$('snd').onclick=()=>{S.sound=!S.sound;MUTED=!S.sound;if(S.sound){audio();setTimeout(()=>sfx('on'),60)}sync()};
+function start(d){if(d&&typeof d.u==='number'){S.u=d.u;S.auto=!!d.auto&&!RM}if(d&&d.birth)BIRTH=d.birth;if(!(d&&d.seen))setTimeout(askCard,600);$('year').value=S.u;resize();sync();if(!RM)requestAnimationFrame(frame)}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
